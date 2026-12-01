@@ -1,10 +1,12 @@
-"""Daily updater: adds new 고령자-preferred listings from 고용24's public job search to assets/data.js.
+"""Weekly updater (run by hand): updates the job listings in assets/data.js from 고용24 (work24.go.kr).
 
-Runs on GitHub Actions (no API key needed). Reads the same search page people use on work24.go.kr,
-filtered to 우대조건 = 고령자, opens each new posting to check it is live, and adds it.
-Usage:  python scripts/update_jobs.py [--dry-run] [--days N]
+1. Adds new 고령자-preferred listings from 고용24's public job search (registered in the last N days).
+2. Checks every open listing on 고용24: listings that closed early are marked 마감 (deadline set to today),
+   and pay, hours, deadline and contact details are refreshed for the ones still open.
+No API key needed. Takes about 20-30 minutes.
+Usage:  python scripts/update_jobs.py [--dry-run] [--days N] [--no-check]
 """
-import datetime, html, json, os, re, sys, time, urllib.parse, urllib.request
+import concurrent.futures, datetime, html, json, os, re, sys, time, urllib.parse, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "assets", "data.js")
@@ -12,7 +14,9 @@ PREFIX = "window.SP_DATA="
 SEARCH = "https://www.work24.go.kr/wk/a/b/1200/retriveDtlEmpSrchList.do"
 URL = "https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?wantedAuthNo={}&infoTypeCd={}&infoTypeGroup=tb_workinfoworknet"
 DRY = "--dry-run" in sys.argv
-DAYS = int(sys.argv[sys.argv.index("--days") + 1]) if "--days" in sys.argv else 7
+DAYS = int(sys.argv[sys.argv.index("--days") + 1]) if "--days" in sys.argv else 8
+CHECK = "--no-check" not in sys.argv
+WORKERS = 4
 UA = {"User-Agent": "Mozilla/5.0 (compatible; SilverPath job updater; +https://silverpath.kr)"}
 
 
@@ -174,21 +178,83 @@ def search_pages():
     return out
 
 
+def fetch_all(items, fn):
+    """runs fn over items with a few parallel requests, printing progress"""
+    out = []
+    with concurrent.futures.ThreadPoolExecutor(WORKERS) as ex:
+        for n, r in enumerate(ex.map(fn, items), 1):
+            out.append(r)
+            if n % 200 == 0:
+                print(f"  {n}/{len(items)}")
+    return out
+
+
+def is_open(r, today):
+    m = re.match(r"([A-Za-z]{3} \d{1,2}, \d{4})", r[6] or "")
+    if not m:
+        return True  # no deadline (채용 시 마감)
+    return datetime.datetime.strptime(m[1], "%b %d, %Y").date() > today
+
+
+def check_existing(jobs):
+    """re-opens every open listing on 고용24; returns (closed, changed)"""
+    today = datetime.date.today()
+    todo = [r for r in jobs if "work24" in (r[15] or "") and is_open(r, today)]
+    print(f"Checking {len(todo)} open listings on 고용24...")
+
+    def one(r):
+        m = re.search(r"wantedAuthNo=([A-Za-z0-9]+)&infoTypeCd=(\w+)", r[15])
+        if not m:
+            return r, None
+        h = get(URL.format(m[1], m[2]))
+        time.sleep(0.5)
+        if not h:
+            return r, None
+        if "마감된 채용정보입니다" in h:
+            return r, "closed"
+        return r, parse(m[1], m[2], h)
+
+    closed = changed = 0
+    fields = ["title", "co", "addr", "sal", "dl", "exp", "edu", "pref", "hours", "type", "desc", "ben", "contact"]
+    for r, v in fetch_all(todo, one):
+        if v == "closed":
+            r[6] = today.strftime("%b ") + str(today.day) + today.strftime(", %Y") + " 11:59 pm"
+            closed += 1
+        elif isinstance(v, dict):
+            before = list(r)
+            for i, f in enumerate(fields, 2):
+                if v.get(f):
+                    r[i] = v[f]
+            changed += r != before
+    return closed, changed
+
+
 def main():
     raw = open(DATA, encoding="utf-8").read().strip()
     data = json.loads(raw[len(PREFIX):].rstrip(";"))
     jobs = data["jobs"]
+
+    closed = changed = 0
+    if CHECK:
+        closed, changed = check_existing(jobs)
+        print(f"{closed} closed early on 고용24 (now 마감), {changed} updated")
+
     seen = {m[1] for r in jobs for m in [re.search(r"wantedAuthNo=([A-Za-z0-9]+)", r[15] or "")] if m}
     next_order = max(r[0] for r in jobs) + 1
-    found = [x for x in search_pages() if x["no"] not in seen]
+    found, ids = [], set()
+    for x in search_pages():
+        if x["no"] not in seen and x["no"] not in ids:
+            ids.add(x["no"]); found.append(x)
     found.reverse()  # oldest first, so the newest listing gets the highest number
+    print(f"Opening {len(found)} new postings...")
+
+    def one(x):
+        h = get(URL.format(x["no"], x["type"]))
+        time.sleep(0.5)
+        return x, (parse(x["no"], x["type"], h, x["close"]) if h else None)
+
     added = []
-    for x in found:
-        if x["no"] in seen:
-            continue
-        seen.add(x["no"])
-        p = parse(x["no"], x["type"], get(URL.format(x["no"], x["type"])), x["close"])
-        time.sleep(1)
+    for x, p in fetch_all(found, one):
         if not p or not p["title"] or "고령자" not in (p["pref"] or ""):
             continue  # closed, unreadable, or not actually 고령자-preferred
         rec = [next_order, p["cat"], p["title"], p["co"], p["addr"], p["sal"], p["dl"], p["exp"], p["edu"], p["pref"],
@@ -197,10 +263,11 @@ def main():
     print(f"{len(added)} new listings" + (" (dry run, nothing written)" if DRY else ""))
     for r in added[-10:]:
         print(f"  #{r[0]} [{r[1]}] {r[2]} — {r[3]} — {r[6] or '채용 시 마감'}")
-    if added and not DRY:
+    if (added or closed or changed) and not DRY:
         jobs.sort(key=lambda r: -r[0])
         s = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
         open(DATA, "w", encoding="utf-8").write(PREFIX + s + ";")
+        print(f"Saved. {len(jobs)} listings in total.")
 
 
 if __name__ == "__main__":
