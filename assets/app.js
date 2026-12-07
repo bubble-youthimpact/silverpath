@@ -676,9 +676,9 @@ V.surveyInit=()=>{
 const RKEY='sp_resume_v1';
 P.lock='<rect x="112" y="224" width="288" height="224" rx="40" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/><path d="M176 224v-64a80 80 0 01160 0v64" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/>';
 P.download='<path d="M256 80v256M160 240l96 96 96-96M96 416h320" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/>';
-const RV0=()=>({name:'',birth:'',phone:'',email:'',area:'',photo:'',job:'',when:'',intro:'',exp:[{from:'',to:'',co:'',task:''}],cert:[{name:'',date:'',org:''}]});
+const RV0=()=>({name:'',birth:'',phone:'',email:'',area:'',job:'',when:'',intro:'',exp:[{from:'',to:'',co:'',task:''}],cert:[{name:'',date:'',org:''}]});
 let RV=null;
-function rvLoad(){try{const s=JSON.parse(localStorage.getItem(RKEY)||'null');if(s&&typeof s==='object'){const d=Object.assign(RV0(),s);if(!Array.isArray(d.exp)||!d.exp.length)d.exp=RV0().exp;if(!Array.isArray(d.cert)||!d.cert.length)d.cert=RV0().cert;return d}}catch(e){}return RV0()}
+function rvLoad(){try{const s=JSON.parse(localStorage.getItem(RKEY)||'null');if(s&&typeof s==='object'){const d=Object.assign(RV0(),s);delete d.photo;if(!Array.isArray(d.exp)||!d.exp.length)d.exp=RV0().exp;if(!Array.isArray(d.cert)||!d.cert.length)d.cert=RV0().cert;return d}}catch(e){}return RV0()}
 let rvTimer;function rvSave(){clearTimeout(rvTimer);rvTimer=setTimeout(()=>{try{localStorage.setItem(RKEY,JSON.stringify(RV))}catch(e){}},300)}
 const RV_INTRO='성실함과 책임감을 바탕으로 ○○ 업무를 꾸준히 수행해 왔습니다. 근무 시간과 장소를 준수하며, 현장 경험을 활용해 안정적으로 업무를 지원하겠습니다.';
 const rvFilled=o=>Object.values(o).some(v=>String(v).trim());
@@ -694,8 +694,7 @@ function rvForm(){
   return `<section class="rcard"><h2>기본 정보</h2><div class="rgrid">
       ${rvF('name','이름','홍길동',{req:1,ac:'name'})}${rvF('birth','생년월일','1958.03.15',{half:1})}
       ${rvF('phone','연락처','010-1234-5678',{half:1,type:'tel',im:'tel',ac:'tel'})}${rvF('email','이메일 (선택)','example@naver.com',{type:'email',ac:'email'})}
-      ${rvF('area','거주 지역','서울 강서구')}</div>
-      <div class="rphoto"><span class="rphoto-l">증명사진 (선택)</span><div class="rphoto-r" id="rvphoto"></div></div></section>
+      ${rvF('area','거주 지역','서울 강서구')}</div></section>
     <section class="rcard"><h2>희망 직무와 근무 시간</h2><div class="rgrid">
       ${rvF('job','희망 직무','아파트 경비, 건물 미화')}${rvF('when','근무 가능 요일·시간','평일 오전 9시~오후 4시')}</div></section>
     <section class="rcard"><h2>자기소개</h2>
@@ -717,7 +716,7 @@ function rvPaper(d){
   const sec=(t,cls,body)=>`<section class="rp-sec rp-keep"><h2 class="rp-h">${t}</h2><div class="rp-tbl ${cls}">${body}</div></section>`;
   return `<div class="rpaper" id="rvpaper">
     <h1 class="rp-title">이 력 서</h1>
-    <div class="rp-head rp-keep">${d.photo?`<div class="rp-photo"><img src="${esc(d.photo)}" alt=""></div>`:''}
+    <div class="rp-head rp-keep">
       <div class="rp-basic">${basic.length?basic.map(([k,x])=>`<div class="rp-kv"><span>${k}</span><b>${v(x)}</b></div>`).join(''):'<p class="rp-empty">칸을 채우시면 이곳에 이력서가 만들어집니다.</p>'}</div></div>
     ${has(d.job)||has(d.when)?sec('희망 직무와 근무 시간','two',`${has(d.job)?row(['희망 직무',v(d.job)],1):''}${has(d.when)?row(['근무 가능 시간',v(d.when)],!has(d.job)):''}`):''}
     ${has(d.intro)?`<section class="rp-sec rp-keep"><h2 class="rp-h">자기소개</h2><p class="rp-intro">${v(d.intro)}</p></section>`:''}
@@ -772,20 +771,6 @@ async function rvPDF(btn){
   }catch(e){showSnack('PDF를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.')}
   finally{host.remove();btn.disabled=!RV.name.trim();btn.innerHTML=old}
 }
-function rvPhoto(file){
-  if(!file||!/^image\//.test(file.type))return;
-  const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{
-    const W=300,H=400,c=document.createElement('canvas');c.width=W;c.height=H;
-    const s=Math.max(W/im.width,H/im.height),w=im.width*s,h=im.height*s;
-    c.getContext('2d').drawImage(im,(W-w)/2,(H-h)/2,w,h);RV.photo=c.toDataURL('image/jpeg',0.85);rvSave();rvDrawPhoto();rvDraw()};im.src=fr.result};fr.readAsDataURL(file);
-}
-function rvDrawPhoto(){
-  const b=document.getElementById('rvphoto');if(!b)return;
-  b.innerHTML=RV.photo?`<img src="${esc(RV.photo)}" alt="올린 증명사진"><button type="button" class="rdel" id="rvphx">사진 빼기</button>`
-    :`<label class="radd file">사진 올리기<input type="file" accept="image/*" id="rvphin"></label>`;
-  const x=document.getElementById('rvphx');if(x)x.onclick=()=>{RV.photo='';rvSave();rvDrawPhoto();rvDraw()};
-  const f=document.getElementById('rvphin');if(f)f.onchange=()=>rvPhoto(f.files[0]);
-}
 let rvFit=null;
 function rvDraw(){
   const w=document.getElementById('rvwrap');if(!w)return;
@@ -824,9 +809,9 @@ V.resumeInit=()=>{
   clr.onclick=()=>{
     if(!armed){armed=true;clr.textContent='정말 지울까요? 한 번 더 누르세요';clr.classList.add('arm');armT=setTimeout(()=>{armed=false;clr.textContent='모두 지우기';clr.classList.remove('arm')},4000);return}
     clearTimeout(armT);armed=false;RV=RV0();try{localStorage.removeItem(RKEY)}catch(e){}
-    form.innerHTML=rvForm();rvDrawPhoto();rvDraw();clr.textContent='모두 지우기';clr.classList.remove('arm');showSnack('작성한 내용을 모두 지웠습니다');
+    form.innerHTML=rvForm();rvDraw();clr.textContent='모두 지우기';clr.classList.remove('arm');showSnack('작성한 내용을 모두 지웠습니다');
   };
-  rvDrawPhoto();rvDraw();
+  rvDraw();
   if(rvFit)rvFit.disconnect();rvFit=new ResizeObserver(rvScale);rvFit.observe(document.getElementById('rvwrap'));
 };
 

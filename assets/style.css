@@ -489,7 +489,7 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.75rem 0.75rem}
 .rf{grid-column:1/-1}.rf.half{grid-column:auto}
 @media (max-width:420px){.rf.half{grid-column:1/-1}}
-.rf label,.rphoto-l{display:block;font-size:0.9375rem;font-weight:600;margin-bottom:0.375rem}
+.rf label{display:block;font-size:0.9375rem;font-weight:600;margin-bottom:0.375rem}
 .rv .inp{border-radius:0.75rem;font-size:1rem;padding:0.6875rem 0.875rem;min-height:2.875rem}
 .rv .inp::placeholder{color:#a9a7a0}
 .rta{min-height:7.5rem;resize:vertical;line-height:1.6}
@@ -506,10 +506,6 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .rdel,.rlink,.rclear{border:0;background:none;font:inherit;cursor:pointer;min-height:2.75rem;padding:0 0.25rem}
 .rdel{color:var(--red);font-size:0.9375rem}
 .rlink{color:var(--green);font-size:0.9375rem;font-weight:600;text-decoration:underline;text-underline-offset:3px;margin-top:0.25rem}
-.rphoto{display:flex;align-items:center;gap:1rem;margin-top:0.875rem;flex-wrap:wrap}
-.rphoto-l{margin:0}
-.rphoto-r{display:flex;align-items:center;gap:0.75rem}
-.rphoto-r img{width:3.75rem;height:5rem;object-fit:cover;border-radius:0.375rem;border:1px solid var(--line)}
 .rv-bar{display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.625rem}
 .rv-bar b{font-size:1.0625rem}
 .rv .btn svg{width:1.125rem;height:1.125rem}
@@ -543,8 +539,6 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .rpaper{--gap:26px;width:794px;min-height:1123px;background:#fff;color:#111;padding:48px 60px 48px;font-family:'Noto Sans KR',sans-serif;font-size:14px;line-height:1.55;box-sizing:border-box}
 .rp-title{text-align:center;font-size:30px;line-height:1.2;font-weight:700;letter-spacing:0.5em;margin:0 0 var(--gap);padding-left:0.5em}
 .rp-head{display:flex;gap:24px;align-items:flex-start}
-.rp-photo{width:112px;height:150px;flex:none;border:1px solid #999}
-.rp-photo img{width:100%;height:100%;object-fit:cover;display:block}
 .rp-basic{flex:1;border-top:2px solid #111}
 .rp-kv,.rp-row{display:grid;align-items:stretch;border-bottom:1px solid #cfcfcf}
 .rp-kv{grid-template-columns:112px 1fr}
@@ -568,3 +562,5 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .rp-export .rp-kv span,.rp-export .rp-kv b,.rp-export .rp-row>div{padding-top:calc(8px + var(--ty,0px));padding-bottom:calc(8px - var(--ty,0px))}
 .rp-export .rp-intro{padding-top:calc(10px + var(--ty,0px));padding-bottom:calc(10px - var(--ty,0px))}
 .rp-export .rp-title,.rp-export .rp-h,.rp-export .rp-sign p,.rp-export .rp-empty{position:relative;top:var(--ty,0px)}
+/* on-screen preview ends where the content ends (the PDF still uses full A4 pages) */
+.rv-prev .rpaper{min-height:0}
