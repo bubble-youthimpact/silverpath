@@ -315,6 +315,22 @@ V.jobsInit=()=>{
   if(jobState.scroll){const s=jobState.scroll;requestAnimationFrame(()=>scrollTo(0,s))}
 };
 
+/* job scam warning, shown under the 지원하기 button on every listing */
+const SCAM_WARN=`<aside class="scam" aria-labelledby="scamh">
+  <div class="scam-top"><span class="scam-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18.5A2 2 0 0 0 3.5 21.5h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.5M12 17.5h.01"/></svg></span><h2 id="scamh">취업 사기에 주의하세요</h2></div>
+  <ul class="scam-list">
+    <li><span class="scam-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m7.5 8 2 8 2.5-6 2.5 6 2-8M7 12h10"/></svg></span><p>일을 시작하기 전에 <b>돈(교육비·등록비 등)</b>을 요구하면 사기입니다.</p></li>
+    <li><span class="scam-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6.5 15h4"/></svg></span><p><b>통장·체크카드·신분증</b>을 보내 달라고 하면 절대 보내지 마세요.</p></li>
+    <li><span class="scam-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></span><p><b>현금 전달·대신 송금</b> 같은 일은 보이스피싱일 수 있습니다.</p></li>
+    <li><span class="scam-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5"/><path d="M16.5 4.5a3 3 0 0 1 2.7 4.3c-.6 1-1.7 1.4-1.7 2.4M17.5 14h.01"/></svg></span><p>이상하다고 느껴지면 <b>가족이나 복지관, 가까운 고용센터</b>에 먼저 물어보세요.</p></li>
+  </ul>
+  <details class="scam-more">
+    <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h3.5l1.7 4.3-2.2 1.4a11 11 0 0 0 6.3 6.3l1.4-2.2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z"/></svg><span>신고·상담 전화번호</span><svg class="scam-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div class="scam-tel"><a href="tel:112"><span>경찰</span><b>112</b></a><a href="tel:1332"><span>금융감독원</span><b>1332</b></a><a href="tel:1350"><span>고용노동부</span><b>1350</b></a></div>
+    <p class="scam-note">SilverPath는 공공 채용 사이트의 공고를 모아 보여드리며, 구직자에게 돈이나 개인정보를 요구하지 않습니다.</p>
+  </details>
+</aside>`;
+
 V.job=(id)=>{
   const j=J.find(x=>String(x.order)===id);
   if(!j) return `<div class="wrap"><a class="back" href="#jobs">${ico('arrowL')}뒤로가기</a><div class="empty">공고를 찾을 수 없습니다.</div></div>`;
@@ -342,6 +358,7 @@ V.job=(id)=>{
       ${j.contact?`<div class="dinfo" style="margin:0 0 18px"><div>${ico('user')}<span>${esc(j.contact)}</span></div></div>`:''}
       ${(()=>{const p=!j.closed&&phoneOf(j.contact);return p?`<a class="callbtn" href="tel:${p.tel}">${ico('call')}<span>전화하기</span><b>${esc(p.label)}</b></a>`:''})()}
       ${j.url?`<a class="btn full" style="width:100%;border-radius:20px;padding:12px;font-size:16px" href="${esc(j.url)}" target="_blank" rel="noopener">지원하기</a>`:''}
+      ${SCAM_WARN}
     </section>
   </div>`;
 };
