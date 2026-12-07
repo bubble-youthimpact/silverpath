@@ -710,23 +710,36 @@ function rvForm(){
       <div id="rv-cert">${rvRows('cert')}</div></section>`;
 }
 function rvPaper(d){
-  const v=s=>esc(String(s||'').trim());
-  const basic=[['성명',d.name],['생년월일',d.birth],['연락처',d.phone],['이메일',d.email],['거주 지역',d.area]].filter(r=>String(r[1]).trim());
-  const exp=d.exp.filter(rvFilled),cert=d.cert.filter(rvFilled);
-  const now=new Date();
-  const row=(cells)=>`<div class="rp-row rp-keep">${cells.map(c=>`<div>${c}</div>`).join('')}</div>`;
+  const v=s=>esc(String(s||'').trim()),has=s=>!!String(s||'').trim();
+  const basic=[['성명',d.name],['생년월일',d.birth],['연락처',d.phone],['이메일',d.email],['거주 지역',d.area]].filter(r=>has(r[1]));
+  const exp=d.exp.filter(rvFilled),cert=d.cert.filter(rvFilled),now=new Date();
+  const row=(cells,first)=>`<div class="rp-row rp-keep"${first?' data-first="1"':''}>${cells.map(c=>`<div>${c}</div>`).join('')}</div>`;
+  const sec=(t,cls,body)=>`<section class="rp-sec rp-keep"><h2 class="rp-h">${t}</h2><div class="rp-tbl ${cls}">${body}</div></section>`;
   return `<div class="rpaper" id="rvpaper">
     <h1 class="rp-title">이 력 서</h1>
     <div class="rp-head rp-keep">${d.photo?`<div class="rp-photo"><img src="${esc(d.photo)}" alt=""></div>`:''}
       <div class="rp-basic">${basic.length?basic.map(([k,x])=>`<div class="rp-kv"><span>${k}</span><b>${v(x)}</b></div>`).join(''):'<p class="rp-empty">칸을 채우시면 이곳에 이력서가 만들어집니다.</p>'}</div></div>
-    ${d.job.trim()||d.when.trim()?`<h2 class="rp-h">희망 직무와 근무 시간</h2><div class="rp-tbl two">${d.job.trim()?row(['희망 직무',v(d.job)]):''}${d.when.trim()?row(['근무 가능 시간',v(d.when)]):''}</div>`:''}
-    ${d.intro.trim()?`<h2 class="rp-h">자기소개</h2><p class="rp-intro rp-keep">${v(d.intro)}</p>`:''}
-    ${exp.length?`<h2 class="rp-h">경력과 경험</h2><div class="rp-tbl exp"><div class="rp-row rp-th"><div>기간</div><div>근무처</div><div>담당 업무</div></div>${exp.map(r=>row([[r.from,r.to].map(x=>v(x)).filter(Boolean).join(' ~ '),v(r.co),v(r.task)])).join('')}</div>`:''}
-    ${cert.length?`<h2 class="rp-h">자격증·교육 이수</h2><div class="rp-tbl cert"><div class="rp-row rp-th"><div>자격증·교육 이름</div><div>취득일</div><div>발급기관</div></div>${cert.map(r=>row([v(r.name),v(r.date),v(r.org)])).join('')}</div>`:''}
-    ${d.name.trim()?`<div class="rp-sign rp-keep"><p>위의 기재 사항은 사실과 다름없음을 확인합니다.</p><p>${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일</p><p>작성자 <b>${v(d.name)}</b></p></div>`:''}
+    ${has(d.job)||has(d.when)?sec('희망 직무와 근무 시간','two',`${has(d.job)?row(['희망 직무',v(d.job)],1):''}${has(d.when)?row(['근무 가능 시간',v(d.when)],!has(d.job)):''}`):''}
+    ${has(d.intro)?`<section class="rp-sec rp-keep"><h2 class="rp-h">자기소개</h2><p class="rp-intro">${v(d.intro)}</p></section>`:''}
+    ${exp.length?sec('경력과 경험','exp',`<div class="rp-row rp-th"><div>기간</div><div>근무처</div><div>담당 업무</div></div>${exp.map((r,i)=>row([[r.from,r.to].filter(has).map(v).join(' ~ '),v(r.co),v(r.task)],!i)).join('')}`):''}
+    ${cert.length?sec('자격증·교육 이수','cert',`<div class="rp-row rp-th"><div>자격증·교육 이름</div><div>취득일</div><div>발급기관</div></div>${cert.map((r,i)=>row([v(r.name),v(r.date),v(r.org)],!i)).join('')}`):''}
+    ${has(d.name)?`<div class="rp-sign rp-keep"><p>위의 기재 사항은 사실과 다름없음을 확인합니다.</p><p>${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일<span class="rp-gap"></span>작성자 <b>${v(d.name)}</b></p></div>`:''}
   </div>`;
 }
 function loadJS(src){return new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+/* measure how far html2canvas shifts text compared with the browser (depends on the font on this device) */
+async function rvTextShift(){
+  const c=document.createElement('div');c.className='rp-export';
+  c.innerHTML='<div class="rpaper" style="min-height:0;padding:0;width:320px"><div class="rp-kv" style="border:0;grid-template-columns:1fr"><b>가나다라 아파트 관리</b></div></div>';
+  document.body.appendChild(c);
+  try{
+    const cv=await html2canvas(c.querySelector('.rp-kv b'),{scale:2,backgroundColor:'#ffffff',logging:false});
+    const W=cv.width,H=cv.height,d=cv.getContext('2d').getImageData(0,0,W,H).data;let top=-1,bot=-1;
+    for(let y=0;y<H;y++){for(let x=0;x<W;x++){if(d[(y*W+x)*4]<140){if(top<0)top=y;bot=y;break}}}
+    if(top<0)return 0;
+    const shift=(top-(H-1-bot))/2/2;return Math.max(-8,Math.min(8,shift));
+  }catch(e){return 0}finally{c.remove()}
+}
 async function rvPDF(btn){
   const old=btn.innerHTML;btn.disabled=true;btn.textContent='PDF 만드는 중…';
   const host=document.createElement('div');host.className='rp-export';
@@ -734,15 +747,19 @@ async function rvPDF(btn){
     const vend=(CLEAN?BASE+'/':'')+'assets/vendor/';
     await loadJS(vend+'html2canvas.min.js');await loadJS(vend+'jspdf.umd.min.js');
     if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    const ty=await rvTextShift();
     host.innerHTML=rvPaper(RV);document.body.appendChild(host);
+    host.firstElementChild.style.setProperty('--ty',(-ty).toFixed(1)+'px');
     const sheet=host.firstElementChild,PAGE=1123,PAD=64,top0=()=>sheet.getBoundingClientRect().top;
     /* move any block that would be cut by a page edge to the top of the next page; keep headings with what follows */
-    sheet.querySelectorAll('.rp-keep,.rp-h').forEach(el=>{
-      const t=el.getBoundingClientRect().top-top0();let h=el.offsetHeight;
-      if(el.classList.contains('rp-h')&&el.nextElementSibling)h+=el.nextElementSibling.firstElementChild?Math.min(el.nextElementSibling.offsetHeight,120):el.nextElementSibling.offsetHeight;
-      if(Math.floor(t/PAGE)!==Math.floor((t+h-1)/PAGE)&&h<PAGE-2*PAD)el.style.marginTop=(parseFloat(getComputedStyle(el).marginTop)||0)+(Math.floor(t/PAGE)+1)*PAGE+PAD-t+'px';
+    sheet.querySelectorAll('.rp-keep').forEach(el=>{
+      const b=el.getBoundingClientRect().bottom-top0();
+      const mv=el.dataset.first?el.closest('.rp-sec'):el; /* first item of a section moves together with its heading */
+      const t=mv.getBoundingClientRect().top-top0(),h=b-t;
+      if(el.classList.contains('rp-sec')&&h>320)return; /* long sections split between entries instead */
+      if(Math.floor(t/PAGE)!==Math.floor((b-1)/PAGE)&&h<PAGE-2*PAD)mv.style.marginTop=(parseFloat(getComputedStyle(mv).marginTop)||0)+(Math.floor(t/PAGE)+1)*PAGE+PAD-t+'px';
     });
-    const pages=Math.max(1,Math.ceil(sheet.offsetHeight/PAGE));sheet.style.height=pages*PAGE+'px';
+    const end=sheet.lastElementChild.getBoundingClientRect().bottom-top0()+8,pages=Math.max(1,Math.ceil(end/PAGE));sheet.style.height=pages*PAGE+'px';
     const cv=await html2canvas(sheet,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false});
     const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),ph=cv.width*PAGE/794;
     for(let i=0;i<pages;i++){
