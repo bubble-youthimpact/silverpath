@@ -38,7 +38,8 @@ function imgOr(src,alt,phHTML){
 /* ---------- nav ---------- */
 const NAV=[['about','소개 | About'],['jobs','채용 공고 | Jobs'],['wise-words','삶의 지혜 | Wise Words'],['silver-guide','정보마당 | Silver Guide'],['job-guide','취업길잡이 | Job Guide']];
 document.getElementById('nav').innerHTML=NAV.map(([h,t])=>`<a href="#${h}" data-r="${h}">${t}</a>`).join('');
-document.getElementById('mnavPanel').innerHTML=NAV.map(([h,t])=>`<a class="ml" href="#${h}" data-r="${h}">${t}${ico('chev')}</a>`).join('')+`<a href="#contact" class="btn">문의</a>`;
+/* 이력서 쓰기 is in the mobile menu only (not the desktop header or footer) */
+document.getElementById('mnavPanel').innerHTML=[...NAV,['resume','이력서 쓰기 | Resume']].map(([h,t])=>`<a class="ml" href="#${h}" data-r="${h}">${t}${ico('chev')}</a>`).join('')+`<a href="#contact" class="btn">문의</a>`;
 document.getElementById('fnav').innerHTML=[['about','소개'],...NAV.slice(1),['contact','문의']].map(([h,t])=>`<li><a href="#${h}">${t}</a></li>`).join('');
 hydrateIcons();
 
@@ -358,6 +359,7 @@ V.job=(id)=>{
       ${j.contact?`<div class="dinfo" style="margin:0 0 18px"><div>${ico('user')}<span>${esc(j.contact)}</span></div></div>`:''}
       ${(()=>{const p=!j.closed&&phoneOf(j.contact);return p?`<a class="callbtn" href="tel:${p.tel}">${ico('call')}<span>전화하기</span><b>${esc(p.label)}</b></a>`:''})()}
       ${j.url?`<a class="btn full" style="width:100%;border-radius:20px;padding:12px;font-size:16px" href="${esc(j.url)}" target="_blank" rel="noopener">지원하기</a>`:''}
+      <a class="rv-jlink" href="#resume">${ico('pen')}<span>이력서가 필요하세요? <b>이력서 쓰기</b></span>${ico('chev')}</a>
       ${SCAM_WARN}
     </section>
   </div>`;
@@ -524,6 +526,7 @@ V['silver-guide']=()=>`${hero('시니어를 위한 생활 지혜와 실용 정�
   ${guideSection('smart','Smart Living','현명한 생활','smart')}
   ${guideSection('finance','Finance &amp; Welfare','경제·복지 생활','finance')}`;
 V['job-guide']=()=>`${hero('시니어를 위한 실질적인 도움','취업길잡이 | Job Guide','이력서 작성, 면접 준비, 자격증 정보, 재취업 팁까지 —<br>시니어의 취업 준비에 실질적으로 도움이 되는 정보들을 알려드립니다.')}
+  <div class="wrap"><a class="rv-cta" href="#resume"><span class="rv-cta-ic">${ico('pen')}</span><span class="rv-cta-t"><b>이력서, 여기서 바로 써 보세요</b><span>회원가입 없이 칸만 채우면 PDF 이력서가 완성됩니다.</span></span><span class="rv-cta-go">이력서 쓰기${ico('arrowR')}</span></a></div>
   ${guideSection('resume','Resume Preparation','이력서 준비','resume')}
   ${guideSection('interview','Job Search &amp; Interview Preparation','구직 및 면접 준비','interview')}
   ${guideSection('training','Training &amp; Certifications','교육 및 자격증','training')}`;
@@ -669,6 +672,147 @@ V.surveyInit=()=>{
   draw();
 };
 
+/* ---------- resume builder: saved only in this browser, PDF made on the device ---------- */
+const RKEY='sp_resume_v1';
+P.lock='<rect x="112" y="224" width="288" height="224" rx="40" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/><path d="M176 224v-64a80 80 0 01160 0v64" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/>';
+P.download='<path d="M256 80v256M160 240l96 96 96-96M96 416h320" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/>';
+const RV0=()=>({name:'',birth:'',phone:'',email:'',area:'',photo:'',job:'',when:'',intro:'',exp:[{from:'',to:'',co:'',task:''}],cert:[{name:'',date:'',org:''}]});
+let RV=null;
+function rvLoad(){try{const s=JSON.parse(localStorage.getItem(RKEY)||'null');if(s&&typeof s==='object'){const d=Object.assign(RV0(),s);if(!Array.isArray(d.exp)||!d.exp.length)d.exp=RV0().exp;if(!Array.isArray(d.cert)||!d.cert.length)d.cert=RV0().cert;return d}}catch(e){}return RV0()}
+let rvTimer;function rvSave(){clearTimeout(rvTimer);rvTimer=setTimeout(()=>{try{localStorage.setItem(RKEY,JSON.stringify(RV))}catch(e){}},300)}
+const RV_INTRO='성실함과 책임감을 바탕으로 ○○ 업무를 꾸준히 수행해 왔습니다. 근무 시간과 장소를 준수하며, 현장 경험을 활용해 안정적으로 업무를 지원하겠습니다.';
+const rvFilled=o=>Object.values(o).some(v=>String(v).trim());
+const rvF=(k,label,ph,o={})=>`<div class="rf${o.half?' half':''}"><label for="rv-${k}">${label}${o.req?' <span class="req">*</span>':''}</label><input class="inp" id="rv-${k}" data-f="${k}" value="${esc(RV[k])}" placeholder="${esc(ph)}"${o.type?` type="${o.type}"`:''}${o.im?` inputmode="${o.im}"`:''} autocomplete="${o.ac||'off'}"></div>`;
+function rvRows(a){
+  const L=a==='exp'?[['from','시작','2015.03'],['to','끝','2023.02 또는 현재'],['co','근무처','○○아파트 관리사무소'],['task','담당 업무','출입관리·순찰·민원 응대']]
+    :[['name','자격증·교육 이름','요양보호사'],['date','취득일','2019.05'],['org','발급기관','○○시청']];
+  return RV[a].map((r,i)=>`<div class="rrow ${a}"><div class="rrow-h"><b>${a==='exp'?'경력':'자격증·교육'} ${i+1}</b>${RV[a].length>1?`<button type="button" class="rdel" data-del="${a}" data-i="${i}">삭제</button>`:''}</div>
+    <div class="rgrid">${L.map(([k,l,ph])=>`<div class="rf${k==='from'||k==='to'||k==='date'?' half':''}"><label for="rv-${a}-${i}-${k}">${l}</label><input class="inp" id="rv-${a}-${i}-${k}" data-a="${a}" data-i="${i}" data-k="${k}" value="${esc(r[k])}" placeholder="${esc(ph)}" autocomplete="off"></div>`).join('')}</div></div>`).join('')
+    +`<button type="button" class="radd" data-add="${a}">+ ${a==='exp'?'경력':'자격증·교육'} 추가</button>`;
+}
+function rvForm(){
+  return `<section class="rcard"><h2>기본 정보</h2><div class="rgrid">
+      ${rvF('name','이름','홍길동',{req:1,ac:'name'})}${rvF('birth','생년월일','1958.03.15',{half:1})}
+      ${rvF('phone','연락처','010-1234-5678',{half:1,type:'tel',im:'tel',ac:'tel'})}${rvF('email','이메일 (선택)','example@naver.com',{type:'email',ac:'email'})}
+      ${rvF('area','거주 지역','서울 강서구')}</div>
+      <div class="rphoto"><span class="rphoto-l">증명사진 (선택)</span><div class="rphoto-r" id="rvphoto"></div></div></section>
+    <section class="rcard"><h2>희망 직무와 근무 시간</h2><div class="rgrid">
+      ${rvF('job','희망 직무','아파트 경비, 건물 미화')}${rvF('when','근무 가능 요일·시간','평일 오전 9시~오후 4시')}</div></section>
+    <section class="rcard"><h2>자기소개</h2>
+      <label class="sr" for="rv-intro">자기소개</label>
+      <textarea class="inp rta" id="rv-intro" data-f="intro" placeholder="두세 문장이면 충분합니다.">${esc(RV.intro)}</textarea>
+      <button type="button" class="rlink" id="rvex">예시 문장 넣기</button></section>
+    <section class="rcard"><h2>경력과 경험</h2>
+      <p class="rtip">"오래 일했습니다"보다 <b>"관리사무소 경비 8년, 출입관리·순찰·민원 응대"</b>처럼 기간과 한 일을 구체적으로 적어 주세요.</p>
+      <div id="rv-exp">${rvRows('exp')}</div></section>
+    <section class="rcard"><h2>자격증·교육 이수</h2>
+      <p class="rtip">줄여 부르는 이름 대신 자격증에 적힌 공식 이름으로 적어 주세요.</p>
+      <div id="rv-cert">${rvRows('cert')}</div></section>`;
+}
+function rvPaper(d){
+  const v=s=>esc(String(s||'').trim());
+  const basic=[['성명',d.name],['생년월일',d.birth],['연락처',d.phone],['이메일',d.email],['거주 지역',d.area]].filter(r=>String(r[1]).trim());
+  const exp=d.exp.filter(rvFilled),cert=d.cert.filter(rvFilled);
+  const now=new Date();
+  const row=(cells)=>`<div class="rp-row rp-keep">${cells.map(c=>`<div>${c}</div>`).join('')}</div>`;
+  return `<div class="rpaper" id="rvpaper">
+    <h1 class="rp-title">이 력 서</h1>
+    <div class="rp-head rp-keep">${d.photo?`<div class="rp-photo"><img src="${esc(d.photo)}" alt=""></div>`:''}
+      <div class="rp-basic">${basic.length?basic.map(([k,x])=>`<div class="rp-kv"><span>${k}</span><b>${v(x)}</b></div>`).join(''):'<p class="rp-empty">칸을 채우시면 이곳에 이력서가 만들어집니다.</p>'}</div></div>
+    ${d.job.trim()||d.when.trim()?`<h2 class="rp-h">희망 직무와 근무 시간</h2><div class="rp-tbl two">${d.job.trim()?row(['희망 직무',v(d.job)]):''}${d.when.trim()?row(['근무 가능 시간',v(d.when)]):''}</div>`:''}
+    ${d.intro.trim()?`<h2 class="rp-h">자기소개</h2><p class="rp-intro rp-keep">${v(d.intro)}</p>`:''}
+    ${exp.length?`<h2 class="rp-h">경력과 경험</h2><div class="rp-tbl exp"><div class="rp-row rp-th"><div>기간</div><div>근무처</div><div>담당 업무</div></div>${exp.map(r=>row([[r.from,r.to].map(x=>v(x)).filter(Boolean).join(' ~ '),v(r.co),v(r.task)])).join('')}</div>`:''}
+    ${cert.length?`<h2 class="rp-h">자격증·교육 이수</h2><div class="rp-tbl cert"><div class="rp-row rp-th"><div>자격증·교육 이름</div><div>취득일</div><div>발급기관</div></div>${cert.map(r=>row([v(r.name),v(r.date),v(r.org)])).join('')}</div>`:''}
+    ${d.name.trim()?`<div class="rp-sign rp-keep"><p>위의 기재 사항은 사실과 다름없음을 확인합니다.</p><p>${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일</p><p>작성자 <b>${v(d.name)}</b></p></div>`:''}
+  </div>`;
+}
+function loadJS(src){return new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function rvPDF(btn){
+  const old=btn.innerHTML;btn.disabled=true;btn.textContent='PDF 만드는 중…';
+  const host=document.createElement('div');host.className='rp-export';
+  try{
+    const vend=(CLEAN?BASE+'/':'')+'assets/vendor/';
+    await loadJS(vend+'html2canvas.min.js');await loadJS(vend+'jspdf.umd.min.js');
+    if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    host.innerHTML=rvPaper(RV);document.body.appendChild(host);
+    const sheet=host.firstElementChild,PAGE=1123,PAD=64,top0=()=>sheet.getBoundingClientRect().top;
+    /* move any block that would be cut by a page edge to the top of the next page; keep headings with what follows */
+    sheet.querySelectorAll('.rp-keep,.rp-h').forEach(el=>{
+      const t=el.getBoundingClientRect().top-top0();let h=el.offsetHeight;
+      if(el.classList.contains('rp-h')&&el.nextElementSibling)h+=el.nextElementSibling.firstElementChild?Math.min(el.nextElementSibling.offsetHeight,120):el.nextElementSibling.offsetHeight;
+      if(Math.floor(t/PAGE)!==Math.floor((t+h-1)/PAGE)&&h<PAGE-2*PAD)el.style.marginTop=(parseFloat(getComputedStyle(el).marginTop)||0)+(Math.floor(t/PAGE)+1)*PAGE+PAD-t+'px';
+    });
+    const pages=Math.max(1,Math.ceil(sheet.offsetHeight/PAGE));sheet.style.height=pages*PAGE+'px';
+    const cv=await html2canvas(sheet,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false});
+    const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),ph=cv.width*PAGE/794;
+    for(let i=0;i<pages;i++){
+      const c=document.createElement('canvas');c.width=cv.width;c.height=Math.round(ph);
+      c.getContext('2d').drawImage(cv,0,-Math.round(i*ph));
+      if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,210,297);
+    }
+    pdf.save(`이력서_${(RV.name||'').trim().replace(/[\\/:*?"<>|\s]+/g,'')||'SilverPath'}.pdf`);
+    showSnack('PDF 이력서를 내려받았습니다');
+  }catch(e){showSnack('PDF를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.')}
+  finally{host.remove();btn.disabled=!RV.name.trim();btn.innerHTML=old}
+}
+function rvPhoto(file){
+  if(!file||!/^image\//.test(file.type))return;
+  const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{
+    const W=300,H=400,c=document.createElement('canvas');c.width=W;c.height=H;
+    const s=Math.max(W/im.width,H/im.height),w=im.width*s,h=im.height*s;
+    c.getContext('2d').drawImage(im,(W-w)/2,(H-h)/2,w,h);RV.photo=c.toDataURL('image/jpeg',0.85);rvSave();rvDrawPhoto();rvDraw()};im.src=fr.result};fr.readAsDataURL(file);
+}
+function rvDrawPhoto(){
+  const b=document.getElementById('rvphoto');if(!b)return;
+  b.innerHTML=RV.photo?`<img src="${esc(RV.photo)}" alt="올린 증명사진"><button type="button" class="rdel" id="rvphx">사진 빼기</button>`
+    :`<label class="radd file">사진 올리기<input type="file" accept="image/*" id="rvphin"></label>`;
+  const x=document.getElementById('rvphx');if(x)x.onclick=()=>{RV.photo='';rvSave();rvDrawPhoto();rvDraw()};
+  const f=document.getElementById('rvphin');if(f)f.onchange=()=>rvPhoto(f.files[0]);
+}
+let rvFit=null;
+function rvDraw(){
+  const w=document.getElementById('rvwrap');if(!w)return;
+  w.innerHTML=rvPaper(RV);rvScale();
+  document.querySelectorAll('.rvdl').forEach(b=>{if(b.textContent!=='PDF 만드는 중…')b.disabled=!RV.name.trim()});
+  const n=document.getElementById('rvneed');if(n)n.hidden=!!RV.name.trim();
+}
+function rvScale(){const w=document.getElementById('rvwrap'),p=document.getElementById('rvpaper');if(!w||!p)return;const s=Math.min(1,w.clientWidth/794);p.style.transform=`scale(${s})`;w.style.height=p.offsetHeight*s+'px'}
+V.resume=()=>{RV=rvLoad();return `${hero('취업길잡이','이력서 쓰기 | Resume','칸만 채우시면 이력서가 완성됩니다. 다 쓰신 뒤 PDF로 내려받아 이메일로 보내거나 인쇄하실 수 있어요.')}
+  <div class="wrap rv">
+    <p class="rnote">${ico('lock')}<span>회원가입 없이 쓸 수 있습니다. 작성한 내용은 <b>이 기기에만 저장</b>되며 SilverPath로 보내지지 않습니다. 복지관 등 여러 사람이 쓰는 컴퓨터라면, 다 쓰신 뒤 <b>모두 지우기</b>를 눌러 주세요.</span></p>
+    <div class="rv-grid">
+      <div class="rv-form" id="rvform">${rvForm()}</div>
+      <div class="rv-side"><div class="rv-sticky">
+        <div class="rv-bar"><b>미리보기</b><button type="button" class="btn rvdl">${ico('download')}PDF로 내려받기</button></div>
+        <p class="rneed" id="rvneed">이름을 적으시면 PDF로 내려받을 수 있어요.</p>
+        <div class="rv-prev" id="rvwrap"></div>
+        <div class="rv-foot"><button type="button" class="btn lg rvdl">${ico('download')}PDF로 내려받기</button><button type="button" class="rclear" id="rvclear">모두 지우기</button></div>
+      </div></div>
+    </div>
+  </div>`};
+V.resumeInit=()=>{
+  const form=document.getElementById('rvform');
+  const rebuildRows=a=>{document.getElementById('rv-'+a).innerHTML=rvRows(a)};
+  form.addEventListener('input',e=>{const t=e.target;
+    if(t.dataset.f){RV[t.dataset.f]=t.value}else if(t.dataset.a){RV[t.dataset.a][+t.dataset.i][t.dataset.k]=t.value}else return;
+    rvSave();rvDraw()});
+  form.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.add){const a=t.dataset.add;RV[a].push(a==='exp'?{from:'',to:'',co:'',task:''}:{name:'',date:'',org:''});rebuildRows(a);rvSave();rvDraw();
+      const ins=document.querySelectorAll(`#rv-${a} .rrow`);ins[ins.length-1].querySelector('input').focus()}
+    else if(t.dataset.del){const a=t.dataset.del;RV[a].splice(+t.dataset.i,1);rebuildRows(a);rvSave();rvDraw()}
+    else if(t.id==='rvex'){const ta=document.getElementById('rv-intro');RV.intro=RV.intro.trim()?RV.intro.replace(/\s+$/,'')+'\n'+RV_INTRO:RV_INTRO;ta.value=RV.intro;rvSave();rvDraw();ta.focus()}
+  });
+  document.querySelectorAll('.rvdl').forEach(b=>b.onclick=()=>rvPDF(b));
+  const clr=document.getElementById('rvclear');let armed=false,armT;
+  clr.onclick=()=>{
+    if(!armed){armed=true;clr.textContent='정말 지울까요? 한 번 더 누르세요';clr.classList.add('arm');armT=setTimeout(()=>{armed=false;clr.textContent='모두 지우기';clr.classList.remove('arm')},4000);return}
+    clearTimeout(armT);armed=false;RV=RV0();try{localStorage.removeItem(RKEY)}catch(e){}
+    form.innerHTML=rvForm();rvDrawPhoto();rvDraw();clr.textContent='모두 지우기';clr.classList.remove('arm');showSnack('작성한 내용을 모두 지웠습니다');
+  };
+  rvDrawPhoto();rvDraw();
+  if(rvFit)rvFit.disconnect();rvFit=new ResizeObserver(rvScale);rvFit.observe(document.getElementById('rvwrap'));
+};
+
 /* ---------- router ---------- */
 const app=document.getElementById('app'),toast=document.getElementById('toast');
 let toastClosed=false;
@@ -721,7 +865,7 @@ function render(keepScroll){
   const key=name+(arg||'');
   if(!keepScroll&&key!==lastKey&&!(name==='jobs'&&jobState.scroll))scrollTo(0,0);
   lastKey=key;
-  let t={about:'소개',jobs:'채용 공고','wise-words':'삶의 지혜','silver-guide':'정보마당','job-guide':'취업길잡이',contact:'문의',survey:'설문 조사',notfound:'페이지를 찾을 수 없습니다'}[name];
+  let t={about:'소개',jobs:'채용 공고','wise-words':'삶의 지혜','silver-guide':'정보마당','job-guide':'취업길잡이',resume:'이력서 쓰기',contact:'문의',survey:'설문 조사',notfound:'페이지를 찾을 수 없습니다'}[name];
   if(name==='job'){const j=J.find(x=>String(x.order)===arg);t=j?j.title:'채용 공고'}
   if(name==='library'){const k=LIB_BY_SLUG[arg];t=k?libName(k):'삶의 지혜'}
   document.title=t?`${t} | SilverPath`:'SilverPath | 시니어 일자리 플랫폼';
