@@ -4,7 +4,8 @@
 2. Checks every open listing on 고용24: listings that closed early are marked 마감 (deadline set to today),
    and pay, hours, deadline and contact details are refreshed for the ones still open.
 No API key needed. Takes about 20-30 minutes.
-Usage:  python scripts/update_jobs.py [--dry-run] [--days N] [--no-check]
+Usage:  python scripts/update_jobs.py [--dry-run] [--days N] [--no-check] [--check-only]
+  --check-only  only checks existing listings (adds no new ones)
 """
 import concurrent.futures, datetime, html, json, os, re, sys, time, urllib.parse, urllib.request
 
@@ -16,6 +17,7 @@ URL = "https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?wantedAuthNo={}
 DRY = "--dry-run" in sys.argv
 DAYS = int(sys.argv[sys.argv.index("--days") + 1]) if "--days" in sys.argv else 8
 CHECK = "--no-check" not in sys.argv
+ADD_NEW = "--check-only" not in sys.argv
 WORKERS = 4
 UA = {"User-Agent": "Mozilla/5.0 (compatible; SilverPath job updater; +https://silverpath.kr)"}
 
@@ -212,12 +214,15 @@ def check_existing(jobs):
             return r, None
         if "마감된 채용정보입니다" in h:
             return r, "closed"
+        if "상세 내역이 없습니다" in h:
+            return r, "removed"  # posting deleted from 고용24
         return r, parse(m[1], m[2], h)
 
-    closed = changed = 0
+    closed = changed = removed = 0
     fields = ["title", "co", "addr", "sal", "dl", "exp", "edu", "pref", "hours", "type", "desc", "ben", "contact"]
     for r, v in fetch_all(todo, one):
-        if v == "closed":
+        if v in ("closed", "removed"):
+            removed += v == "removed"
             r[6] = today.strftime("%b ") + str(today.day) + today.strftime(", %Y") + " 11:59 pm"
             closed += 1
         elif isinstance(v, dict):
@@ -226,6 +231,7 @@ def check_existing(jobs):
                 if v.get(f):
                     r[i] = v[f]
             changed += r != before
+    print(f"  ({removed} of them were deleted from 고용24)")
     return closed, changed
 
 
@@ -239,10 +245,21 @@ def main():
         closed, changed = check_existing(jobs)
         print(f"{closed} closed early on 고용24 (now 마감), {changed} updated")
 
+    added = []
+    if not ADD_NEW:
+        print("--check-only: not adding new listings")
+        found = []
+    else:
+        found = None
     seen = {m[1] for r in jobs for m in [re.search(r"wantedAuthNo=([A-Za-z0-9]+)", r[15] or "")] if m}
     next_order = max(r[0] for r in jobs) + 1
-    found, ids = [], set()
-    for x in search_pages():
+    ids = set()
+    if found is None:
+        found = []
+        pages = search_pages()
+    else:
+        pages = []
+    for x in pages:
         if x["no"] not in seen and x["no"] not in ids:
             ids.add(x["no"]); found.append(x)
     found.reverse()  # oldest first, so the newest listing gets the highest number
@@ -253,8 +270,7 @@ def main():
         time.sleep(0.5)
         return x, (parse(x["no"], x["type"], h, x["close"]) if h else None)
 
-    added = []
-    for x, p in fetch_all(found, one):
+    for x, p in (fetch_all(found, one) if found else []):
         if not p or not p["title"] or "고령자" not in (p["pref"] or ""):
             continue  # closed, unreadable, or not actually 고령자-preferred
         rec = [next_order, p["cat"], p["title"], p["co"], p["addr"], p["sal"], p["dl"], p["exp"], p["edu"], p["pref"],

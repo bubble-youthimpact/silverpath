@@ -687,24 +687,24 @@ function rvRows(a){
   const L=a==='exp'?[['from','시작','2015.03'],['to','끝','2023.02 또는 현재'],['co','근무처','○○아파트 관리사무소'],['task','담당 업무','출입관리·순찰·민원 응대']]
     :[['name','자격증·교육 이름','요양보호사'],['date','취득일','2019.05'],['org','발급기관','○○시청']];
   return RV[a].map((r,i)=>`<div class="rrow ${a}"><div class="rrow-h"><b>${a==='exp'?'경력':'자격증·교육'} ${i+1}</b>${RV[a].length>1?`<button type="button" class="rdel" data-del="${a}" data-i="${i}">삭제</button>`:''}</div>
-    <div class="rgrid">${L.map(([k,l,ph])=>`<div class="rf${k==='from'||k==='to'||k==='date'?' half':''}"><label for="rv-${a}-${i}-${k}">${l}</label><input class="inp" id="rv-${a}-${i}-${k}" data-a="${a}" data-i="${i}" data-k="${k}" value="${esc(r[k])}" placeholder="${esc(ph)}" autocomplete="off"></div>`).join('')}</div></div>`).join('')
+    <div class="rv-fgrid">${L.map(([k,l,ph])=>`<div class="rf${k==='from'||k==='to'||k==='date'?' half':''}"><label for="rv-${a}-${i}-${k}">${l}</label><input class="inp" id="rv-${a}-${i}-${k}" data-a="${a}" data-i="${i}" data-k="${k}" value="${esc(r[k])}" placeholder="${esc(ph)}" autocomplete="off"></div>`).join('')}</div></div>`).join('')
     +`<button type="button" class="radd" data-add="${a}">+ ${a==='exp'?'경력':'자격증·교육'} 추가</button>`;
 }
 function rvForm(){
-  return `<section class="rcard"><h2>기본 정보</h2><div class="rgrid">
+  return `<section class="rv-card"><h2>기본 정보</h2><div class="rv-fgrid">
       ${rvF('name','이름','홍길동',{req:1,ac:'name'})}${rvF('birth','생년월일','1958.03.15',{half:1})}
       ${rvF('phone','연락처','010-1234-5678',{half:1,type:'tel',im:'tel',ac:'tel'})}${rvF('email','이메일 (선택)','example@naver.com',{type:'email',ac:'email'})}
       ${rvF('area','거주 지역','서울 강서구')}</div></section>
-    <section class="rcard"><h2>희망 직무와 근무 시간</h2><div class="rgrid">
+    <section class="rv-card"><h2>희망 직무와 근무 시간</h2><div class="rv-fgrid">
       ${rvF('job','희망 직무','아파트 경비, 건물 미화')}${rvF('when','근무 가능 요일·시간','평일 오전 9시~오후 4시')}</div></section>
-    <section class="rcard"><h2>자기소개</h2>
+    <section class="rv-card"><h2>자기소개</h2>
       <label class="sr" for="rv-intro">자기소개</label>
       <textarea class="inp rta" id="rv-intro" data-f="intro" placeholder="두세 문장이면 충분합니다.">${esc(RV.intro)}</textarea>
       <button type="button" class="rlink" id="rvex">예시 문장 넣기</button></section>
-    <section class="rcard"><h2>경력과 경험</h2>
+    <section class="rv-card"><h2>경력과 경험</h2>
       <p class="rtip">"오래 일했습니다"보다 <b>"관리사무소 경비 8년, 출입관리·순찰·민원 응대"</b>처럼 기간과 한 일을 구체적으로 적어 주세요.</p>
       <div id="rv-exp">${rvRows('exp')}</div></section>
-    <section class="rcard"><h2>자격증·교육 이수</h2>
+    <section class="rv-card"><h2>자격증·교육 이수</h2>
       <p class="rtip">줄여 부르는 이름 대신 자격증에 적힌 공식 이름으로 적어 주세요.</p>
       <div id="rv-cert">${rvRows('cert')}</div></section>`;
 }

@@ -484,16 +484,15 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .rnote svg{width:1.25rem;height:1.25rem;flex:none;color:var(--green);margin-top:0.125rem}
 .rv-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem}
 @media (min-width:1000px){.rv-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:start}.rv-sticky{position:sticky;top:5rem}}
-.rcard{background:var(--card);border-radius:1rem;padding:1.25rem 1.125rem 1.25rem;margin-bottom:0.875rem}
-.rcard h2{font-size:1.1875rem;margin:0 0 0.875rem}
-.rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.75rem 0.75rem}
+.rv-card{background:var(--card);border-radius:1rem;padding:1.25rem 1.125rem 1.25rem;margin-bottom:0.875rem}
+.rv-card h2{font-size:1.1875rem;margin:0 0 0.875rem}
+.rv-fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.75rem 0.75rem}
 .rf{grid-column:1/-1}.rf.half{grid-column:auto}
 @media (max-width:420px){.rf.half{grid-column:1/-1}}
 .rf label{display:block;font-size:0.9375rem;font-weight:600;margin-bottom:0.375rem}
 .rv .inp{border-radius:0.75rem;font-size:1rem;padding:0.6875rem 0.875rem;min-height:2.875rem}
 .rv .inp::placeholder{color:#a9a7a0}
 .rta{min-height:7.5rem;resize:vertical;line-height:1.6}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .rtip{font-size:0.9375rem;line-height:1.55;color:var(--muted);margin:-0.25rem 0 0.875rem}
 .rtip b{color:var(--ink);font-weight:600}
 .rrow{border:1px solid var(--line);border-radius:0.875rem;padding:0.875rem;margin-bottom:0.75rem}
