@@ -6,6 +6,7 @@
 No API key needed. Takes about 20-30 minutes.
 Usage:  python scripts/update_jobs.py [--dry-run] [--days N] [--no-check] [--check-only]
   --check-only  only checks existing listings (adds no new ones)
+  --max-new N   adds at most N new listings (the most recently posted ones)
 """
 import concurrent.futures, datetime, html, json, os, re, sys, time, urllib.parse, urllib.request
 
@@ -18,6 +19,7 @@ DRY = "--dry-run" in sys.argv
 DAYS = int(sys.argv[sys.argv.index("--days") + 1]) if "--days" in sys.argv else 8
 CHECK = "--no-check" not in sys.argv
 ADD_NEW = "--check-only" not in sys.argv
+MAX_NEW = int(sys.argv[sys.argv.index("--max-new") + 1]) if "--max-new" in sys.argv else None
 WORKERS = 4
 UA = {"User-Agent": "Mozilla/5.0 (compatible; SilverPath job updater; +https://silverpath.kr)"}
 
@@ -262,17 +264,27 @@ def main():
     for x in pages:
         if x["no"] not in seen and x["no"] not in ids:
             ids.add(x["no"]); found.append(x)
-    found.reverse()  # oldest first, so the newest listing gets the highest number
-    print(f"Opening {len(found)} new postings...")
-
     def one(x):
         h = get(URL.format(x["no"], x["type"]))
         time.sleep(0.5)
         return x, (parse(x["no"], x["type"], h, x["close"]) if h else None)
 
-    for x, p in (fetch_all(found, one) if found else []):
-        if not p or not p["title"] or "고령자" not in (p["pref"] or ""):
-            continue  # closed, unreadable, or not actually 고령자-preferred
+    ok = lambda p: p and p["title"] and "고령자" in (p["pref"] or "")  # live and really 고령자-preferred
+    if MAX_NEW is not None:
+        # search results come newest first: open them in small batches until MAX_NEW usable ones are found
+        print(f"Looking for the {MAX_NEW} most recent new postings...")
+        picked = []
+        for k in range(0, len(found), 40):
+            picked += [xp for xp in fetch_all(found[k:k + 40], one) if ok(xp[1])]
+            if len(picked) >= MAX_NEW:
+                break
+        results = picked[:MAX_NEW][::-1]  # oldest first, so the newest listing gets the highest number
+    else:
+        found.reverse()  # oldest first, so the newest listing gets the highest number
+        print(f"Opening {len(found)} new postings...")
+        results = [xp for xp in (fetch_all(found, one) if found else []) if ok(xp[1])]
+
+    for x, p in results:
         rec = [next_order, p["cat"], p["title"], p["co"], p["addr"], p["sal"], p["dl"], p["exp"], p["edu"], p["pref"],
                p["hours"], p["type"], p["desc"], p["ben"], p["contact"], p["url"]]
         jobs.append(rec); added.append(rec); next_order += 1
