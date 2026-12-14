@@ -563,3 +563,12 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .rp-export .rp-title,.rp-export .rp-h,.rp-export .rp-sign p,.rp-export .rp-empty{position:relative;top:var(--ty,0px)}
 /* on-screen preview ends where the content ends (the PDF still uses full A4 pages) */
 .rv-prev .rpaper{min-height:0}
+
+/* wisdom library: group headings, step descriptions and examples */
+.qh{font-size:1.1875rem;font-weight:700;margin:1.5rem 0 0.125rem}
+.qh:first-child{margin-top:0.25rem}
+.qh span{display:block;font-size:0.875rem;font-weight:600;color:var(--green-text);margin-bottom:0.125rem}
+.q .qd{margin-top:0.625rem;line-height:1.65}
+.q .qex{margin-top:0.625rem;padding:0.625rem 0.875rem;background:var(--green-soft);border-radius:0.625rem;font-size:0.96875rem;line-height:1.6}
+.q .qex b{display:inline-block;margin-right:0.5rem;color:var(--green-text)}
+.lrow .ic.round .ini{display:grid;place-items:center;width:100%;height:100%;font-weight:700;color:var(--green-text);background:var(--green-soft)}

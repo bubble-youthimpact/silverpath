@@ -15,7 +15,8 @@ const IMAGES = {
   ],
   library: {                // 영화 명대사 썸네일 (카테고리 이름 = 키)
     "The Intern 명대사":(window.SP_BASE||'')+"/images/movies/the-intern.webp", "Gran Torino 명대사":(window.SP_BASE||'')+"/images/movies/gran-torino.webp", "Up 명대사":(window.SP_BASE||'')+"/images/movies/up.webp",
-    "Secondhand Lions 명대사":(window.SP_BASE||'')+"/images/movies/secondhand-lions.webp", "Driving Miss Daisy 명대사":(window.SP_BASE||'')+"/images/movies/driving-miss-daisy.webp"
+    "Secondhand Lions 명대사":(window.SP_BASE||'')+"/images/movies/secondhand-lions.webp", "Driving Miss Daisy 명대사":(window.SP_BASE||'')+"/images/movies/driving-miss-daisy.webp",
+    "창문 넘어 도망친 100세 노인 명대사":(window.SP_BASE||'')+"/images/movies/hundred-year-old-man.webp", "The Bucket List 명대사":(window.SP_BASE||'')+"/images/movies/the-bucket-list.webp", "The Best Exotic Marigold Hotel 명대사":(window.SP_BASE||'')+"/images/movies/best-exotic-marigold-hotel.webp", "The Straight Story 명대사":(window.SP_BASE||'')+"/images/movies/the-straight-story.webp", "The Father 명대사":(window.SP_BASE||'')+"/images/movies/the-father.webp"
   }
 };
 
@@ -458,10 +459,15 @@ function showSnack(msg){
   s.textContent=msg;s.classList.add('show');clearTimeout(snackT);snackT=setTimeout(()=>s.classList.remove('show'),2200);
 }
 /* ---------- wise words ---------- */
-const LIB_LIFE=[['50가지 인생 교훈','50가지 인생 교훈','heart'],['50가지 명언','시니어들을 위한 51가지 명언','bookmark'],['지혜로운 조언','지혜로운 조언','chat']];
-const LIB_MOVIE=['The Intern 명대사','Gran Torino 명대사','Up 명대사','Secondhand Lions 명대사','Driving Miss Daisy 명대사'];
+const LIB_LIFE=[['50가지 인생 교훈','50가지 인생 교훈','heart'],['50가지 명언','시니어들을 위한 51가지 명언','bookmark'],['지혜로운 조언','지혜로운 조언','chat'],
+  ['평생학습과 새로운 도전 방법 50가지','평생학습과 새로운 도전 방법 50가지','cap'],['가족관계와 세대 간 소통 방법 50가지','가족관계와 세대 간 소통 방법 50가지','users'],
+  ['나의 제2의 인생 설계 5단계','나의 제2의 인생 설계 5단계','clipboard'],['마음 건강을 위한 하루 생활 습관','마음 건강을 위한 하루 생활 습관','clock']];
+const LIB_MOVIE=['The Intern 명대사','Gran Torino 명대사','Up 명대사','Secondhand Lions 명대사','Driving Miss Daisy 명대사',
+  '창문 넘어 도망친 100세 노인 명대사','The Bucket List 명대사','The Best Exotic Marigold Hotel 명대사','The Straight Story 명대사','The Father 명대사'];
 const libKeys=[...LIB_LIFE.map(x=>x[0]),...LIB_MOVIE];
-const LIB_SLUGS=['life-lessons','quotes-for-seniors','wise-advice','the-intern','gran-torino','up','secondhand-lions','driving-miss-daisy'];
+const LIB_SLUGS=['life-lessons','quotes-for-seniors','wise-advice','lifelong-learning','family-communication','second-life-plan','daily-mind-habits',
+  'the-intern','gran-torino','up','secondhand-lions','driving-miss-daisy',
+  'hundred-year-old-man','the-bucket-list','best-exotic-marigold-hotel','the-straight-story','the-father'];
 const LIB_BY_SLUG=Object.fromEntries(LIB_SLUGS.map((s,i)=>[s,libKeys[i]]));
 const libHref=k=>'#library-'+LIB_SLUGS[libKeys.indexOf(k)];
 const libName=k=>(LIB_LIFE.find(x=>x[0]===k)||[,k])[1];
@@ -484,7 +490,7 @@ V['wise-words']=()=>`${hero('세대를 넘어 전해지는 삶의 지혜','삶�
     <h3 class="lib-h">Life Lessons</h3>
     <div class="lib">${LIB_LIFE.map(([k,n,i])=>`<a class="lrow" href="${libHref(k)}"><span class="ic">${ico(i)}</span><b>${n}</b>${ico('chev','chev')}</a>`).join('')}</div>
     <h3 class="lib-h">Movie Quotes</h3>
-    <div class="lib">${LIB_MOVIE.map(k=>`<a class="lrow" href="${libHref(k)}"><span class="ic round">${imgOr(IMAGES.library[k],k,ico('image'))}</span><b>${k}</b>${ico('chev','chev')}</a>`).join('')}</div>
+    <div class="lib">${LIB_MOVIE.map(k=>`<a class="lrow" href="${libHref(k)}"><span class="ic round">${imgOr(IMAGES.library[k],k,`<span class="ini">${esc(k.replace(/^The /,'').charAt(0))}</span>`)}</span><b>${k}</b>${ico('chev','chev')}</a>`).join('')}</div>
   </section>
   <section class="wrap sec"><p class="sec-label">Videos</p><h2>영상으로 보는 지혜</h2><p class="lead">말보다 깊게 다가오는 영상 속 지혜</p>
     <div class="vids">${DATA.vids.map(v=>`<a class="vid" href="${esc(v.u)}" target="_blank" rel="noopener"><span>${esc(v.t)}</span>${ico('chev','chev')}</a>`).join('')}</div>
@@ -505,9 +511,12 @@ V['wise-wordsInit']=()=>{
 V.library=(i)=>{
   const k=LIB_BY_SLUG[i];const qs=DATA.quotes[k];
   if(!qs) return `<div class="wrap"><a class="back" href="#wise-words">${ico('arrowL')}뒤로가기</a><div class="empty">내용을 찾을 수 없습니다.</div></div>`;
+  const cnt=qs.filter(q=>!q.h).length,steps=qs.some(q=>q.n);let no=0;
   return `<div class="wrap"><a class="back" href="#wise-words">${ico('arrowL')}삶의 지혜로 돌아가기</a></div>
-  ${hero('Wisdom Library',esc(libName(k)),`${qs.length}개의 문장`)}
-  <div class="wrap" style="margin-top:-28px"><div class="qlist">${qs.map((q,n)=>`<article class="q"><p class="n">${String(n+1).padStart(2,'0')}</p>${q.en?`<p class="en">${esc(q.en)}</p>`:''}${q.kr?`<p class="kr">${esc(q.kr)}</p>`:''}${q.src?`<p class="src">— ${esc(q.src)}</p>`:''}</article>`).join('')}</div></div>`;
+  ${hero('Wisdom Library',esc(libName(k)),steps?`${cnt}단계`:`${cnt}개의 문장`)}
+  <div class="wrap" style="margin-top:-28px"><div class="qlist">${qs.map(q=>{
+    if(q.h){no=0;return `<h2 class="qh">${q.he?`<span>${esc(q.he)}</span>`:''}${esc(q.h)}</h2>`}
+    no++;return `<article class="q"><p class="n">${esc(q.n||String(no).padStart(2,'0'))}</p>${q.en?`<p class="en">${esc(q.en)}</p>`:''}${q.kr?`<p class="${q.en?'kr':'en'}">${esc(q.kr)}</p>`:''}${q.d?`<p class="qd">${esc(q.d)}</p>`:''}${q.ex?`<p class="qex"><b>예시</b>${esc(q.ex)}</p>`:''}${q.src?`<p class="src">— ${esc(q.src)}</p>`:''}</article>`}).join('')}</div></div>`;
 };
 
 /* ---------- guides ---------- */
