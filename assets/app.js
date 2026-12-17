@@ -44,6 +44,12 @@ document.getElementById('mnavPanel').innerHTML=[...NAV,['resume','이력서 쓰�
 document.getElementById('fnav').innerHTML=[['about','소개'],...NAV.slice(1),['contact','문의']].map(([h,t])=>`<li><a href="#${h}">${t}</a></li>`).join('');
 hydrateIcons();
 
+/* ---------- visit counter (Firebase Realtime Database, REST) ----------
+   Counted silently for internal tracking (nothing shown on the site); see stats/visits in the Firebase console.
+   Every page load counts, reloads included. In-site navigation is not a reload, so it doesn't count. */
+const SP_COUNTER_DB='https://silvepath-default-rtdb.asia-southeast1.firebasedatabase.app';
+try{fetch(SP_COUNTER_DB+'/stats/visits.json',{method:'PUT',body:JSON.stringify({'.sv':{increment:1}}),keepalive:true}).catch(()=>{})}catch(e){}
+
 const burger=document.getElementById('burger'),mnav=document.getElementById('mnav');
 function setMenu(open){mnav.classList.toggle('open',open);burger.setAttribute('aria-expanded',open);burger.setAttribute('aria-label',open?'메뉴 닫기':'메뉴 열기');burger.innerHTML=ico(open?'close':'menu');document.body.classList.toggle('menu-open',open)}
 burger.onclick=()=>setMenu(!mnav.classList.contains('open'));
