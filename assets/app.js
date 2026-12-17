@@ -16,7 +16,8 @@ const IMAGES = {
   library: {                // 영화 명대사 썸네일 (카테고리 이름 = 키)
     "The Intern 명대사":(window.SP_BASE||'')+"/images/movies/the-intern.webp", "Gran Torino 명대사":(window.SP_BASE||'')+"/images/movies/gran-torino.webp", "Up 명대사":(window.SP_BASE||'')+"/images/movies/up.webp",
     "Secondhand Lions 명대사":(window.SP_BASE||'')+"/images/movies/secondhand-lions.webp", "Driving Miss Daisy 명대사":(window.SP_BASE||'')+"/images/movies/driving-miss-daisy.webp",
-    "창문 넘어 도망친 100세 노인 명대사":(window.SP_BASE||'')+"/images/movies/hundred-year-old-man.webp", "The Bucket List 명대사":(window.SP_BASE||'')+"/images/movies/the-bucket-list.webp", "The Best Exotic Marigold Hotel 명대사":(window.SP_BASE||'')+"/images/movies/best-exotic-marigold-hotel.webp", "The Straight Story 명대사":(window.SP_BASE||'')+"/images/movies/the-straight-story.webp", "The Father 명대사":(window.SP_BASE||'')+"/images/movies/the-father.webp"
+    "창문 넘어 도망친 100세 노인 명대사":(window.SP_BASE||'')+"/images/movies/hundred-year-old-man.webp", "The Bucket List 명대사":(window.SP_BASE||'')+"/images/movies/the-bucket-list.webp", "The Best Exotic Marigold Hotel 명대사":(window.SP_BASE||'')+"/images/movies/best-exotic-marigold-hotel.webp", "The Straight Story 명대사":(window.SP_BASE||'')+"/images/movies/the-straight-story.webp", "The Father 명대사":(window.SP_BASE||'')+"/images/movies/the-father.webp",
+    "I Can Speak 명대사":(window.SP_BASE||'')+"/images/movies/i-can-speak.webp", "Tokyo Story 명대사":(window.SP_BASE||'')+"/images/movies/tokyo-story.webp", "A Man Called Otto 명대사":(window.SP_BASE||'')+"/images/movies/a-man-called-otto.webp"
   }
 };
 
@@ -467,13 +468,17 @@ function showSnack(msg){
 /* ---------- wise words ---------- */
 const LIB_LIFE=[['50가지 인생 교훈','50가지 인생 교훈','heart'],['50가지 명언','시니어들을 위한 51가지 명언','bookmark'],['지혜로운 조언','지혜로운 조언','chat'],
   ['평생학습과 새로운 도전 방법 50가지','평생학습과 새로운 도전 방법 50가지','cap'],['가족관계와 세대 간 소통 방법 50가지','가족관계와 세대 간 소통 방법 50가지','users'],
-  ['나의 제2의 인생 설계 5단계','나의 제2의 인생 설계 5단계','clipboard'],['마음 건강을 위한 하루 생활 습관','마음 건강을 위한 하루 생활 습관','clock']];
+  ['나의 제2의 인생 설계 5단계','나의 제2의 인생 설계 5단계','clipboard'],['마음 건강을 위한 하루 생활 습관','마음 건강을 위한 하루 생활 습관','clock'],
+  ['새해를 맞이하는 지혜로운 태도','새해를 맞이하는 가장 지혜로운 태도','cal'],['남과 비교하지 않는 방법','남과 비교하지 않는 방법','user'],['건강과 자기돌봄','건강과 자기돌봄','home'],
+  ['주체적으로 사는 법','주체적으로 사는 법','pin'],['은퇴와 새로운 시작 앞에서','은퇴와 새로운 시작 앞에서 마음이 헛헛할 때','briefcase']];
 const LIB_MOVIE=['The Intern 명대사','Gran Torino 명대사','Up 명대사','Secondhand Lions 명대사','Driving Miss Daisy 명대사',
-  '창문 넘어 도망친 100세 노인 명대사','The Bucket List 명대사','The Best Exotic Marigold Hotel 명대사','The Straight Story 명대사','The Father 명대사'];
+  '창문 넘어 도망친 100세 노인 명대사','The Bucket List 명대사','The Best Exotic Marigold Hotel 명대사','The Straight Story 명대사','The Father 명대사',
+  'I Can Speak 명대사','Tokyo Story 명대사','A Man Called Otto 명대사'];
 const libKeys=[...LIB_LIFE.map(x=>x[0]),...LIB_MOVIE];
 const LIB_SLUGS=['life-lessons','quotes-for-seniors','wise-advice','lifelong-learning','family-communication','second-life-plan','daily-mind-habits',
+  'new-year-attitude','stop-comparing','health-self-care','live-your-own-way','after-retirement',
   'the-intern','gran-torino','up','secondhand-lions','driving-miss-daisy',
-  'hundred-year-old-man','the-bucket-list','best-exotic-marigold-hotel','the-straight-story','the-father'];
+  'hundred-year-old-man','the-bucket-list','best-exotic-marigold-hotel','the-straight-story','the-father','i-can-speak','tokyo-story','a-man-called-otto'];
 const LIB_BY_SLUG=Object.fromEntries(LIB_SLUGS.map((s,i)=>[s,libKeys[i]]));
 const libHref=k=>'#library-'+LIB_SLUGS[libKeys.indexOf(k)];
 const libName=k=>(LIB_LIFE.find(x=>x[0]===k)||[,k])[1];
