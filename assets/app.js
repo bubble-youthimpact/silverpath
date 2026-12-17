@@ -527,7 +527,7 @@ V.library=(i)=>{
   ${hero('Wisdom Library',esc(libName(k)),steps?`${cnt}단계`:`${cnt}개의 문장`)}
   <div class="wrap" style="margin-top:-28px"><div class="qlist">${qs.map(q=>{
     if(q.h){no=0;return `<h2 class="qh">${q.he?`<span>${esc(q.he)}</span>`:''}${esc(q.h)}</h2>`}
-    no++;return `<article class="q"><p class="n">${esc(q.n||String(no).padStart(2,'0'))}</p>${q.en?`<p class="en">${esc(q.en)}</p>`:''}${q.kr?`<p class="${q.en?'kr':'en'}">${esc(q.kr)}</p>`:''}${q.d?`<p class="qd">${esc(q.d)}</p>`:''}${q.ex?`<p class="qex"><b>예시</b>${esc(q.ex)}</p>`:''}${q.src?`<p class="src">— ${esc(q.src)}</p>`:''}</article>`}).join('')}</div></div>`;
+    no++;return `<article class="q"><p class="n">${esc(q.n||String(no).padStart(2,'0'))}</p>${q.jp?`<p class="jp" lang="ja">${esc(q.jp)}</p>`:''}${q.en?`<p class="en">${esc(q.en)}</p>`:''}${q.kr?`<p class="${q.en?'kr':'en'}">${esc(q.kr)}</p>`:''}${q.d?`<p class="qd">${esc(q.d)}</p>`:''}${q.ex?`<p class="qex"><b>예시</b>${esc(q.ex)}</p>`:''}${q.src?`<p class="src">— ${esc(q.src)}</p>`:''}</article>`}).join('')}</div></div>`;
 };
 
 /* ---------- guides ---------- */
