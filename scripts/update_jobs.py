@@ -7,12 +7,16 @@ No API key needed. Takes about 20-30 minutes.
 Usage:  python scripts/update_jobs.py [--dry-run] [--days N] [--no-check] [--check-only]
   --check-only  only checks existing listings (adds no new ones)
   --max-new N   adds at most N new listings (the most recently posted ones)
+  --resplit     only moves closed listings from data.js to jobs-archive.js (no network)
 """
 import concurrent.futures, datetime, html, json, os, re, sys, time, urllib.parse, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "assets", "data.js")
 PREFIX = "window.SP_DATA="
+# closed listings live in a separate file that the site only downloads when someone asks for them
+ARCHIVE = os.path.join(ROOT, "assets", "jobs-archive.js")
+ARCHIVE_PREFIX = "window.SP_ARCHIVE="
 SEARCH = "https://www.work24.go.kr/wk/a/b/1200/retriveDtlEmpSrchList.do"
 URL = "https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?wantedAuthNo={}&infoTypeCd={}&infoTypeGroup=tb_workinfoworknet"
 DRY = "--dry-run" in sys.argv
@@ -20,6 +24,7 @@ DAYS = int(sys.argv[sys.argv.index("--days") + 1]) if "--days" in sys.argv else 
 CHECK = "--no-check" not in sys.argv
 ADD_NEW = "--check-only" not in sys.argv
 MAX_NEW = int(sys.argv[sys.argv.index("--max-new") + 1]) if "--max-new" in sys.argv else None
+RESPLIT = "--resplit" in sys.argv  # only re-split open/closed listings between the two files (no network)
 WORKERS = 4
 UA = {"User-Agent": "Mozilla/5.0 (compatible; SilverPath job updater; +https://silverpath.kr)"}
 
@@ -237,10 +242,36 @@ def check_existing(jobs):
     return closed, changed
 
 
-def main():
+def load():
+    """Returns (data, jobs): all listings, open ones from data.js plus closed ones from jobs-archive.js."""
     raw = open(DATA, encoding="utf-8").read().strip()
     data = json.loads(raw[len(PREFIX):].rstrip(";"))
-    jobs = data["jobs"]
+    jobs = list(data["jobs"])
+    if os.path.exists(ARCHIVE):
+        a = open(ARCHIVE, encoding="utf-8").read().strip()
+        have = {r[0] for r in jobs}
+        jobs += [r for r in json.loads(a[len(ARCHIVE_PREFIX):].rstrip(";")) if r[0] not in have]
+    return data, jobs
+
+
+def save(data, jobs):
+    """Open listings go to data.js (loaded on every page); closed ones to jobs-archive.js (loaded on demand)."""
+    today = datetime.date.today()
+    jobs.sort(key=lambda r: -r[0])
+    data["jobs"] = [r for r in jobs if is_open(r, today)]
+    archive = [r for r in jobs if not is_open(r, today)]
+    data["archiveCount"] = len(archive)
+    dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    open(DATA, "w", encoding="utf-8").write(PREFIX + dump(data) + ";")
+    open(ARCHIVE, "w", encoding="utf-8").write(ARCHIVE_PREFIX + dump(archive) + ";")
+    print(f"Saved. {len(jobs)} listings in total: {len(data['jobs'])} open in data.js, {len(archive)} closed in jobs-archive.js.")
+
+
+def main():
+    data, jobs = load()
+    if RESPLIT:
+        save(data, jobs)
+        return
 
     closed = changed = 0
     if CHECK:
@@ -291,11 +322,8 @@ def main():
     print(f"{len(added)} new listings" + (" (dry run, nothing written)" if DRY else ""))
     for r in added[-10:]:
         print(f"  #{r[0]} [{r[1]}] {r[2]} — {r[3]} — {r[6] or '채용 시 마감'}")
-    if (added or closed or changed) and not DRY:
-        jobs.sort(key=lambda r: -r[0])
-        s = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-        open(DATA, "w", encoding="utf-8").write(PREFIX + s + ";")
-        print(f"Saved. {len(jobs)} listings in total.")
+    if not DRY:
+        save(data, jobs)  # always re-split, since listings also close by date between updates
 
 
 if __name__ == "__main__":

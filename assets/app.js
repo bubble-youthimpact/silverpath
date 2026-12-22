@@ -80,7 +80,11 @@ let fsSaved='';try{fsSaved=localStorage.getItem('sp-fs')||''}catch(e){}
 setFS(fsSaved==='lg');
 
 /* ---------- jobs helpers ---------- */
-const J=DATA.jobs.map(r=>({order:r[0],cat:r[1],title:r[2],co:r[3],addr:r[4],pay:r[5],dl:r[6],career:r[7],edu:r[8],pref:r[9],hours:r[10],type:r[11],desc:r[12],ben:r[13],contact:r[14],url:r[15]}));
+const ROW=r=>({order:r[0],cat:r[1],title:r[2],co:r[3],addr:r[4],pay:r[5],dl:r[6],career:r[7],edu:r[8],pref:r[9],hours:r[10],type:r[11],desc:r[12],ben:r[13],contact:r[14],url:r[15]});
+/* data.js holds only open listings; closed ones (jobs-archive.js) are downloaded only when someone asks for them */
+const J=DATA.jobs.map(ROW);
+const ARCH_N=DATA.archiveCount||0;
+let ARCH=ARCH_N?0:2; /* 0 not loaded · 1 loading · 2 loaded · 3 failed */
 const NOW=new Date();
 function parseDL(s){if(!s)return null;const d=new Date(s.replace(/(\d)(am|pm)$/i,'$1 $2'));return isNaN(d)?null:d}
 const TODAY=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()).getTime();
@@ -112,13 +116,14 @@ function phoneOf(c){
   const m=t.match(/(?:^|[^\d])(0\d{1,2}[-.\s)]*\d{3,4}[-.\s]*\d{4}|1[5-9]\d{2}[-.\s]*\d{4})(?!\d)/);
   return m?{label:m[1].replace(/[\s.)]+/g,'-').replace(/-+/g,'-'),tel:m[1].replace(/\D/g,'')}:null;
 }
-J.forEach(j=>{j.dld=parseDL(j.dl);j.closed=!!(j.dld&&new Date(j.dld.getFullYear(),j.dld.getMonth(),j.dld.getDate()).getTime()<=TODAY);j.cats=j.cat.split('/').map(s=>s.trim()).filter(s=>s&&s!=='-');j.hay=(j.title+' '+j.co+' '+j.addr+' '+j.cat+' '+j.desc).toLowerCase();
+function prepJob(j){j.dld=parseDL(j.dl);j.closed=!!(j.dld&&new Date(j.dld.getFullYear(),j.dld.getMonth(),j.dld.getDate()).getTime()<=TODAY);j.cats=j.cat.split('/').map(s=>s.trim()).filter(s=>s&&s!=='-');j.hay=(j.title+' '+j.co+' '+j.addr+' '+j.cat+' '+j.desc).toLowerCase();
   [j.sido,j.sgg]=regionOf(j.addr);
   {const m=(j.url||'').match(/(?:wantedAuthNo|jobId)=([A-Za-z0-9-]+)/);j.sid=m?m[1]:'n'+j.order}
   const dh=typeof j.hours==='string'?dayHours(j.hours):null;const nh=(j.hours||'').match(/일\s*(\d(?:\.\d)?)\s*시간/);
   const dd=(j.hours||'').match(/주\s*([1-7])\s*일/);
   j.ez={open:!j.closed,noexp:!j.career||/무관|신입|관계없|우대/.test(j.career),short:nh?+nh[1]<=4:!!(dh&&dh.sum<=4),days3:!!(dd&&+dd[1]<=3),morning:!!(dh&&!nh&&dh.first<12&&dh.last<=13.01)};
-});
+}
+J.forEach(prepJob);
 const fmtDate=d=>`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
 let FEATURED=null;
 function featuredJobs(){
@@ -159,7 +164,7 @@ document.addEventListener('click',e=>{
 function importSharedSaved(){
   let ids=[];try{ids=(new URLSearchParams(location.search).get('saved')||'').split(',').map(s=>s.trim()).filter(s=>/^[A-Za-z0-9-]{3,40}$/.test(s))}catch(e){}
   if(!ids.length)return false;
-  const known=new Set(J.map(j=>j.sid));ids.filter(id=>known.has(id)).reverse().forEach(id=>{if(!isSaved(id))setSaved(id,true)});
+  const known=new Set(J.map(j=>j.sid));ids.filter(id=>known.has(id)||ARCH!==2).reverse().forEach(id=>{if(!isSaved(id))setSaved(id,true)});
   try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
   return true;
 }
@@ -167,11 +172,33 @@ function savedListLink(){
   const ids=savedJobs().map(j=>j.sid).join(',');
   return window.SP_CLEAN_URLS?`${location.origin}${window.SP_BASE||''}/jobs?saved=${ids}`:location.href.split('#')[0]+'#jobs';
 }
-const SIDO_LIST=[...SIDO.map(s=>s[0]),'재택근무','기타'].filter(k=>J.some(j=>j.sido===k));
-const SGG_OF={};J.forEach(j=>{if(j.sido&&j.sgg)(SGG_OF[j.sido]=SGG_OF[j.sido]||new Set()).add(j.sgg)});
-/* every listing keeps the number it has in the full list, whatever filter is used */
-{const full=J.filter(j=>!j.closed).concat(J.filter(j=>j.closed));full.forEach((j,i)=>j.no=full.length-i)}
+let SIDO_LIST=[];const SGG_OF={};
+function indexJobs(){
+  SIDO_LIST=[...SIDO.map(s=>s[0]),'재택근무','기타'].filter(k=>J.some(j=>j.sido===k));
+  J.forEach(j=>{if(j.sido&&j.sgg)(SGG_OF[j.sido]=SGG_OF[j.sido]||new Set()).add(j.sgg)});
+  /* every listing keeps the number it has in the full list, whatever filter is used */
+  const full=J.filter(j=>!j.closed).concat(J.filter(j=>j.closed)),total=full.length+(ARCH===2?0:ARCH_N);
+  full.forEach((j,i)=>j.no=total-i);
+}
+indexJobs();
 const OPEN_COUNT=J.filter(j=>!j.closed).length;
+const JOBS_TOTAL=()=>J.length+(ARCH===2?0:ARCH_N);
+let archP=null;
+function loadArchive(){
+  if(ARCH===2)return Promise.resolve();
+  if(archP)return archP;
+  ARCH=1;
+  archP=new Promise((res,rej)=>{
+    const s=document.createElement('script');
+    s.src=(window.SP_BASE||'')+'/assets/jobs-archive.js?v='+ARCH_N;
+    s.onload=()=>{const have=new Set(J.map(j=>j.order));(window.SP_ARCHIVE||[]).forEach(r=>{if(!have.has(r[0])){const j=ROW(r);prepJob(j);J.push(j)}});
+      window.SP_ARCHIVE=null;ARCH=2;indexJobs();res()};
+    s.onerror=()=>{ARCH=3;archP=null;s.remove();rej()};
+    document.head.appendChild(s);
+  });
+  return archP;
+}
+const savedCount=()=>ARCH===2?SAVED.filter(id=>J.some(j=>j.sid===id)).length:SAVED.length;
 function filteredJobs(){
   if(jobState.saved)return savedJobs();
   const q=jobState.q.trim().toLowerCase();
@@ -203,7 +230,7 @@ V.home=()=>{
     <p class="eyebrow" style="margin:0">카테고리</p>
     <h2>나에게 딱 맞는 일자리를 찾아보세요</h2>
     <p class="sub">경험을 존중하는 다양한 산업의 기회를 한눈에 살펴보세요.<br>분야와 역할별로 정리된 카테고리에서, 나에게 맞는 일자리를 쉽게 찾을 수 있습니다.</p>
-    <a class="jcount" href="#jobs" data-cat="" aria-label="채용 공고 ${J.length.toLocaleString()}건 보기"><b data-countup="${J.length}">${J.length.toLocaleString()}</b><span>채용 공고</span></a>
+    <a class="jcount" href="#jobs" data-cat="" aria-label="채용 공고 ${JOBS_TOTAL().toLocaleString()}건 보기"><b data-countup="${JOBS_TOTAL()}">${JOBS_TOTAL().toLocaleString()}</b><span>채용 공고</span></a>
     <div class="cats">${cats.map(([c,i])=>`<a class="cat" href="#jobs" data-cat="${c}"><span class="ic">${ico(i)}</span><b>${c}</b><small>일자리 보기 →</small></a>`).join('')}</div>
   </section>
   <section class="band"><div class="wrap sec">
@@ -279,6 +306,7 @@ V.jobs=()=>`${hero('채용 정보','채용 공고 | Jobs','고령자 우대 일�
     <div class="savedinfo" id="jsavedinfo" hidden><p>${ico('info')}<span>관심 공고는 <b>지금 사용 중인 기기</b>에만 저장됩니다. 다른 휴대폰이나 컴퓨터에서 보려면 목록 링크를 보내 두세요.</span></p><div class="si-acts"><button type="button" class="btn ghost" id="jsavedshare">${ico('share')}목록 링크 복사</button><button type="button" class="btn ghost" id="jsavedback">전체 공고 보기</button></div></div>
     <div class="jlist" id="jlist"></div>
     <div class="more-wrap"><button class="btn" id="jmore" hidden>더 보기</button></div>
+    <div class="more-wrap"><button class="btn ghost" id="jarch" hidden>마감된 공고도 보기</button></div>
   </div>`;
 V.jobsInit=()=>{
   const q=document.getElementById('jq'),list=document.getElementById('jlist'),more=document.getElementById('jmore');
@@ -287,7 +315,7 @@ V.jobsInit=()=>{
   function draw(){
     const all=filteredJobs();
     document.getElementById('jcount').textContent=all.length.toLocaleString();
-    const sv=!!jobState.saved;document.getElementById('jsavedn').textContent=SAVED.filter(id=>J.some(j=>j.sid===id)).length;
+    const sv=!!jobState.saved;document.getElementById('jsavedn').textContent=savedCount();
     const st=document.getElementById('jsaved');st.classList.toggle('on',sv);st.setAttribute('aria-pressed',sv);st.querySelector('svg').outerHTML=ico(sv?'heartFill':'heart');
     document.getElementById('jsavedinfo').hidden=!sv;document.getElementById('jsavedshare').hidden=!SAVED.length;
     document.querySelector('.fpanel').hidden=sv;document.querySelector('.easy').hidden=sv;document.getElementById('jform').hidden=sv;
@@ -303,12 +331,20 @@ V.jobsInit=()=>{
       <div class="meta">${j.addr?`<span>${ico('pin')}${esc(j.addr)}</span>`:''}<span>${ico('dollar')}${esc(j.pay||'면접 후 결정')}</span></div>
       </div><div class="job-act">${saveBtn(j)}<a class="btn" href="#job-${j.order}">자세히 보기</a></div></article>`).join(''):(jobState.saved?`<div class="empty">아직 저장한 공고가 없습니다.<br>마음에 드는 공고의 ♡ 버튼을 누르면 여기에 모아 볼 수 있어요.</div>`:`<div class="empty">조건에 맞는 공고가 없습니다. 다른 키워드로 검색하거나 필터를 초기화해 보세요.</div>`);
     more.hidden=all.length<=jobState.shown;
+    /* closed listings are only downloaded when asked for: offered once the open ones run out */
+    arch.hidden=!(ARCH===0||ARCH===3)||sv||!more.hidden;
+    if(!arch.hidden)arch.textContent=ARCH===3?'불러오지 못했어요. 다시 시도':`마감된 공고 ${ARCH_N.toLocaleString()}건도 보기`;
+    if(sv&&ARCH===0&&SAVED.some(id=>!J.some(j=>j.sid===id)))loadArchive().then(()=>{if(document.getElementById('jlist'))draw()}).catch(()=>{});
     linkify(list);
   }
+  const arch=document.getElementById('jarch');
+  arch.onclick=()=>{arch.disabled=true;arch.textContent='불러오는 중…';
+    loadArchive().then(()=>{arch.disabled=false;if(document.getElementById('jlist'))draw()})
+      .catch(()=>{arch.disabled=false;if(document.getElementById('jlist'))draw()});};
   document.getElementById('jform').onsubmit=e=>{e.preventDefault();jobState.q=q.value;jobState.shown=20;draw()};
   q.oninput=()=>{jobState.q=q.value;jobState.shown=20;draw()};
   if(importSharedSaved()){jobState.saved=true;jobState.shown=20;jobState.scroll=0;setTimeout(()=>showSnack('공유받은 관심 공고를 이 기기에 저장했어요'),300)}
-  redrawJobs=keep=>{if(!document.getElementById('jlist'))return;if(jobState.saved||!keep)draw();else document.getElementById('jsavedn').textContent=SAVED.filter(id=>J.some(j=>j.sid===id)).length};
+  redrawJobs=keep=>{if(!document.getElementById('jlist'))return;if(jobState.saved||!keep)draw();else document.getElementById('jsavedn').textContent=savedCount()};
   const toTop=()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   document.getElementById('jsaved').onclick=()=>{jobState.saved=!jobState.saved;jobState.shown=20;draw();toTop()};
   document.getElementById('jsavedback').onclick=()=>{jobState.saved=false;jobState.shown=20;draw();toTop()};
@@ -342,6 +378,8 @@ const SCAM_WARN=`<aside class="scam" aria-labelledby="scamh">
 
 V.job=(id)=>{
   const j=J.find(x=>String(x.order)===id);
+  if(!j&&(ARCH===0||ARCH===1)){loadArchive().then(()=>render(true)).catch(()=>render(true));
+    return `<div class="wrap"><a class="back" href="#jobs">${ico('arrowL')}뒤로가기</a><div class="empty">공고를 불러오는 중입니다…</div></div>`}
   if(!j) return `<div class="wrap"><a class="back" href="#jobs">${ico('arrowL')}뒤로가기</a><div class="empty">공고를 찾을 수 없습니다.</div></div>`;
   const dl=j.closed?'채용 마감':j.dld?`${fmtDate(j.dld)} 마감`:'채용 시 마감';
   const cond=[j.type,j.hours,j.desc].filter(Boolean);
