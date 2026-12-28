@@ -17,7 +17,11 @@ const IMAGES = {
     "The Intern 명대사":(window.SP_BASE||'')+"/images/movies/the-intern.webp", "Gran Torino 명대사":(window.SP_BASE||'')+"/images/movies/gran-torino.webp", "Up 명대사":(window.SP_BASE||'')+"/images/movies/up.webp",
     "Secondhand Lions 명대사":(window.SP_BASE||'')+"/images/movies/secondhand-lions.webp", "Driving Miss Daisy 명대사":(window.SP_BASE||'')+"/images/movies/driving-miss-daisy.webp",
     "창문 넘어 도망친 100세 노인 명대사":(window.SP_BASE||'')+"/images/movies/hundred-year-old-man.webp", "The Bucket List 명대사":(window.SP_BASE||'')+"/images/movies/the-bucket-list.webp", "The Best Exotic Marigold Hotel 명대사":(window.SP_BASE||'')+"/images/movies/best-exotic-marigold-hotel.webp", "The Straight Story 명대사":(window.SP_BASE||'')+"/images/movies/the-straight-story.webp", "The Father 명대사":(window.SP_BASE||'')+"/images/movies/the-father.webp",
-    "I Can Speak 명대사":(window.SP_BASE||'')+"/images/movies/i-can-speak.webp", "Tokyo Story 명대사":(window.SP_BASE||'')+"/images/movies/tokyo-story.webp", "A Man Called Otto 명대사":(window.SP_BASE||'')+"/images/movies/a-man-called-otto.webp"
+    "I Can Speak 명대사":(window.SP_BASE||'')+"/images/movies/i-can-speak.webp", "Tokyo Story 명대사":(window.SP_BASE||'')+"/images/movies/tokyo-story.webp", "A Man Called Otto 명대사":(window.SP_BASE||'')+"/images/movies/a-man-called-otto.webp",
+    "Amour 명대사":(window.SP_BASE||'')+"/images/movies/amour.webp",
+    "On Golden Pond 명대사":(window.SP_BASE||'')+"/images/movies/on-golden-pond.webp",
+    "About Schmidt 명대사":(window.SP_BASE||'')+"/images/movies/about-schmidt.webp",
+    "The Hundred-Foot Journey 명대사":(window.SP_BASE||'')+"/images/movies/hundred-foot-journey.webp"
   }
 };
 
@@ -49,7 +53,7 @@ hydrateIcons();
    Counted silently for internal tracking (nothing shown on the site); see stats/visits in the Firebase console.
    Every page load counts, reloads included. In-site navigation is not a reload, so it doesn't count. */
 const SP_COUNTER_DB='https://silvepath-default-rtdb.asia-southeast1.firebasedatabase.app';
-try{fetch(SP_COUNTER_DB+'/stats/visits.json',{method:'PUT',body:JSON.stringify({'.sv':{increment:1}}),keepalive:true}).catch(()=>{})}catch(e){}
+if(SP_COUNTER_DB)try{fetch(SP_COUNTER_DB+'/stats/visits.json',{method:'PUT',body:JSON.stringify({'.sv':{increment:1}}),keepalive:true}).catch(()=>{})}catch(e){}
 
 const burger=document.getElementById('burger'),mnav=document.getElementById('mnav');
 function setMenu(open){mnav.classList.toggle('open',open);burger.setAttribute('aria-expanded',open);burger.setAttribute('aria-label',open?'메뉴 닫기':'메뉴 열기');burger.innerHTML=ico(open?'close':'menu');document.body.classList.toggle('menu-open',open)}
@@ -508,15 +512,20 @@ const LIB_LIFE=[['50가지 인생 교훈','50가지 인생 교훈','heart'],['50
   ['평생학습과 새로운 도전 방법 50가지','평생학습과 새로운 도전 방법 50가지','cap'],['가족관계와 세대 간 소통 방법 50가지','가족관계와 세대 간 소통 방법 50가지','users'],
   ['나의 제2의 인생 설계 5단계','나의 제2의 인생 설계 5단계','clipboard'],['마음 건강을 위한 하루 생활 습관','마음 건강을 위한 하루 생활 습관','clock'],
   ['새해를 맞이하는 지혜로운 태도','새해를 맞이하는 가장 지혜로운 태도','cal'],['남과 비교하지 않는 방법','남과 비교하지 않는 방법','user'],['건강과 자기돌봄','건강과 자기돌봄','home'],
-  ['주체적으로 사는 법','주체적으로 사는 법','pin'],['은퇴와 새로운 시작 앞에서','은퇴와 새로운 시작 앞에서 마음이 헛헛할 때','briefcase']];
+  ['주체적으로 사는 법','주체적으로 사는 법','pin'],['은퇴와 새로운 시작 앞에서','은퇴와 새로운 시작 앞에서 마음이 헛헛할 때','briefcase'],
+  ['책 속의 문장','책 속의 문장','file'],['나를 돌아보는 질문 50','나를 돌아보는 질문 50가지','info'],['위인의 삶과 지혜','위인의 삶과 지혜','award'],
+  ['나다운 노후와 품격 있는 인간관계','나다운 노후와 품격 있는 인간관계 7가지','handshake'],['상실과 변화를 받아들이는 지혜','상실과 변화를 담담하게 받아들이는 지혜','refresh'],
+  ['일상의 소소한 기쁨','일상의 소소한 기쁨을 발견하는 태도 6가지','search'],['후회를 다독이는 법','후회를 덜고 지나간 시간을 다독이는 법','pen'],
+  ['마음을 가볍게 비우는 법','나이가 들수록 마음을 가볍게 비우는 법','check']];
 const LIB_MOVIE=['The Intern 명대사','Gran Torino 명대사','Up 명대사','Secondhand Lions 명대사','Driving Miss Daisy 명대사',
   '창문 넘어 도망친 100세 노인 명대사','The Bucket List 명대사','The Best Exotic Marigold Hotel 명대사','The Straight Story 명대사','The Father 명대사',
-  'I Can Speak 명대사','Tokyo Story 명대사','A Man Called Otto 명대사'];
+  'I Can Speak 명대사','Tokyo Story 명대사','A Man Called Otto 명대사','Amour 명대사','On Golden Pond 명대사','About Schmidt 명대사','The Hundred-Foot Journey 명대사'];
 const libKeys=[...LIB_LIFE.map(x=>x[0]),...LIB_MOVIE];
 const LIB_SLUGS=['life-lessons','quotes-for-seniors','wise-advice','lifelong-learning','family-communication','second-life-plan','daily-mind-habits',
   'new-year-attitude','stop-comparing','health-self-care','live-your-own-way','after-retirement',
+  'book-passages','timeless-questions','great-lives','dignified-relationships','embracing-change','small-joys','easing-regret','lighter-heart',
   'the-intern','gran-torino','up','secondhand-lions','driving-miss-daisy',
-  'hundred-year-old-man','the-bucket-list','best-exotic-marigold-hotel','the-straight-story','the-father','i-can-speak','tokyo-story','a-man-called-otto'];
+  'hundred-year-old-man','the-bucket-list','best-exotic-marigold-hotel','the-straight-story','the-father','i-can-speak','tokyo-story','a-man-called-otto','amour','on-golden-pond','about-schmidt','hundred-foot-journey'];
 const LIB_BY_SLUG=Object.fromEntries(LIB_SLUGS.map((s,i)=>[s,libKeys[i]]));
 const libHref=k=>'#library-'+LIB_SLUGS[libKeys.indexOf(k)];
 const libName=k=>(LIB_LIFE.find(x=>x[0]===k)||[,k])[1];
@@ -562,9 +571,11 @@ V.library=(i)=>{
   if(!qs) return `<div class="wrap"><a class="back" href="#wise-words">${ico('arrowL')}뒤로가기</a><div class="empty">내용을 찾을 수 없습니다.</div></div>`;
   const cnt=qs.filter(q=>!q.h).length,steps=qs.some(q=>q.n);let no=0;
   return `<div class="wrap"><a class="back" href="#wise-words">${ico('arrowL')}삶의 지혜로 돌아가기</a></div>
-  ${hero('Wisdom Library',esc(libName(k)),steps?`${cnt}단계`:`${cnt}개의 문장`)}
+  ${hero('Wisdom Library',esc(libName(k)),steps?`${cnt}단계`:qs.some(q=>q.t)?`${cnt}명의 이야기`:`${cnt}개의 문장`)}
   <div class="wrap" style="margin-top:-28px"><div class="qlist">${qs.map(q=>{
     if(q.h){no=0;return `<h2 class="qh">${q.he?`<span>${esc(q.he)}</span>`:''}${esc(q.h)}</h2>`}
+    if(q.t){const ps=t=>t?t.split('\n').map(x=>`<p class="qd">${esc(x)}</p>`).join(''):'';
+      return `<article class="q life">${q.img?`<div class="life-img">${imgOr(q.img,q.t)}</div>`:''}<div class="life-body"><h3>${esc(q.t)}</h3>${q.te?`<p class="te">${esc(q.te)}</p>`:''}${ps(q.d)}${q.en?`<blockquote><p class="en">${esc(q.en)}</p>${q.kr?`<p class="kr">${esc(q.kr)}</p>`:''}</blockquote>`:''}${ps(q.d2)}${(q.pts||[]).length?`<dl class="pts">${q.pts.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`:''}${q.src?`<p class="src">출처: ${esc(q.src)}</p>`:''}</div></article>`}
     no++;return `<article class="q"><p class="n">${esc(q.n||String(no).padStart(2,'0'))}</p>${q.jp?`<p class="jp" lang="ja">${esc(q.jp)}</p>`:''}${q.en?`<p class="en">${esc(q.en)}</p>`:''}${q.kr?`<p class="${q.en?'kr':'en'}">${esc(q.kr)}</p>`:''}${q.d?`<p class="qd">${esc(q.d)}</p>`:''}${q.ex?`<p class="qex"><b>예시</b>${esc(q.ex)}</p>`:''}${q.src?`<p class="src">— ${esc(q.src)}</p>`:''}</article>`}).join('')}</div></div>`;
 };
 
