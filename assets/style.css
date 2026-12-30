@@ -587,3 +587,12 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .q .qex{margin-top:0.625rem;padding:0.625rem 0.875rem;background:var(--green-soft);border-radius:0.625rem;font-size:0.96875rem;line-height:1.6}
 .q .qex b{display:inline-block;margin-right:0.5rem;color:var(--green-text)}
 .lrow .ic.round .ini{display:grid;place-items:center;width:100%;height:100%;font-weight:700;color:var(--green-text);background:var(--green-soft)}
+/* award banner (home) */
+.award-bar{background:linear-gradient(90deg,#fff6dc,#fdf0c8);border-bottom:1px solid #efdca3}
+.award-in{display:flex;align-items:center;justify-content:center;gap:0.875rem;padding-block:1rem;text-align:left}
+.award-ic{flex:0 0 auto;width:3.3rem;height:3.3rem;border-radius:50%;background:#e9b949;color:#fff;display:grid;place-items:center}
+.award-ic svg{width:1.75rem;height:1.75rem}
+.award-in p{margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:0.125rem;color:#5a4410}
+.award-in span{font-size:0.9375rem}
+.award-in b{font-size:1.0625rem;font-weight:700;color:#3d2e06}
+@media (max-width:600px){.award-in{padding-block:0.875rem}.award-ic{width:2.875rem;height:2.875rem}.award-ic svg{width:1.5rem;height:1.5rem}.award-in b{font-size:1rem}.award-in span{font-size:0.875rem}}

@@ -217,7 +217,8 @@ const hero=(eb,title,sub)=>`<section class="wrap page-hero"><p class="eyebrow">$
 
 V.home=()=>{
   const cats=[['생산','heart'],['건설·건축','calc'],['서비스','cap'],['운전·운송·배송','pen'],['의료','case2'],['공공·복지','home'],['회계·세무·재무','users'],['고객상담','headset']];
-  return `<section class="wrap home-hero">
+  return `<div class="award-bar" role="note"><div class="wrap award-in"><span class="award-ic" aria-hidden="true">${ico('award')}</span><p><span>노인복지 증진에 기여한 공로로</span><b>실버패스가 경기도의회 의장상을 수상했습니다</b></p></div></div>
+  <section class="wrap home-hero">
     <div>
       <span class="pill">시니어들이 선택한 일자리 플랫폼</span>
       <h1>당신의 경험은 가장<br>큰 <em>자산입니다</em></h1>
