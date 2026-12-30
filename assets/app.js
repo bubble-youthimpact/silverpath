@@ -319,7 +319,11 @@ V.jobsInit=()=>{
   q.value=jobState.q;
   function draw(){
     const all=filteredJobs();
-    document.getElementById('jcount').textContent=all.length.toLocaleString();
+    /* the count is the total, closed listings included: without filters the archive size is known;
+       with a filter or search the closed ones have to be checked too, so the archive loads in the background */
+    const filtered=!!(jobState.q.trim()||jobState.f||jobState.sido||jobState.sgg||jobState.ez.length);
+    if(!jobState.saved&&filtered&&ARCH===0)loadArchive().then(()=>{if(document.getElementById('jlist'))draw()}).catch(()=>{});
+    document.getElementById('jcount').textContent=(all.length+(!jobState.saved&&!filtered&&ARCH!==2?ARCH_N:0)).toLocaleString();
     const sv=!!jobState.saved;document.getElementById('jsavedn').textContent=savedCount();
     const st=document.getElementById('jsaved');st.classList.toggle('on',sv);st.setAttribute('aria-pressed',sv);st.querySelector('svg').outerHTML=ico(sv?'heartFill':'heart');
     document.getElementById('jsavedinfo').hidden=!sv;document.getElementById('jsavedshare').hidden=!SAVED.length;
